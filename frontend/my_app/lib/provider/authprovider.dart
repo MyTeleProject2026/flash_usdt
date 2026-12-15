@@ -184,6 +184,21 @@ class authprovider with ChangeNotifier {
     return body;
   }
 
+  Future<List<Map<String, dynamic>>> getMySimulationCredits() async {
+    if (_token == null) throw Exception('Please sign in first.');
+    final response = await http.get(
+      Uri.parse('$_apiBase/simulation-credits/mine'),
+      headers: {'Authorization': 'Bearer $_token', 'Accept': 'application/json'},
+    );
+    final body = _decodeResponse(response.body);
+    if (response.statusCode != 200) {
+      throw Exception(body['message'] ?? 'Could not load simulation history.');
+    }
+    final items = body['items'];
+    if (items is! List) throw Exception('Invalid simulation history response.');
+    return items.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList();
+  }
+
   Future<Map<String, dynamic>> getSimulationCredit(String claimCode) async {
     final response = await http.get(
       Uri.parse('$_apiBase/simulation-credits/${Uri.encodeComponent(claimCode.trim())}'),

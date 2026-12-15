@@ -43,15 +43,10 @@ class _HomePageState extends State<HomePage> {
               inactiveColor: Colors.white,
               backgroundColor: Color.fromARGB(255, 17, 3, 54),
               items: const <BottomNavigationBarItem>[
-                BottomNavigationBarItem(
-                  icon: Icon(CupertinoIcons.home),
-                  label: 'Home',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(CupertinoIcons.search),
-                  label: 'Search',
-                ),
-                BottomNavigationBarItem(icon: Icon(CupertinoIcons.person), label: 'Profile'),
+                BottomNavigationBarItem(icon: Icon(CupertinoIcons.home), label: 'Home'),
+                BottomNavigationBarItem(icon: Icon(CupertinoIcons.arrow_left_arrow_right), label: 'Mint & Burn'),
+                BottomNavigationBarItem(icon: Icon(CupertinoIcons.money_dollar_circle), label: 'D Transfer'),
+                BottomNavigationBarItem(icon: Icon(CupertinoIcons.checkmark_shield), label: 'Verify'),
                 BottomNavigationBarItem(icon: Icon(CupertinoIcons.paperplane), label: 'Send'),
                 BottomNavigationBarItem(icon: Icon(CupertinoIcons.doc_text_search), label: 'Simulate'),
               ],

@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -23,7 +23,7 @@ TextEditingController password=TextEditingController();
   @override
   Widget build(BuildContext context) {
     
-    return Platform.isIOS
+    return (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
         ? CupertinoPageScaffold(
             navigationBar: CupertinoNavigationBar(
               middle: Text('Create Account'),
@@ -48,7 +48,7 @@ TextEditingController password=TextEditingController();
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
-                Platform.isIOS
+                (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
                     ? CupertinoTextFormFieldRow(
                         placeholder: 'Name',
                         keyboardType: TextInputType.name,
@@ -65,7 +65,7 @@ TextEditingController password=TextEditingController();
                        // onChanged: registrationModel.setName,
                       ),
                 SizedBox(height: 16),
-                Platform.isIOS
+                (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
                     ? CupertinoTextFormFieldRow(
                         placeholder: 'Email',
                         keyboardType: TextInputType.emailAddress,
@@ -82,7 +82,7 @@ TextEditingController password=TextEditingController();
                        // onChanged: registrationModel.setEmail,
                       ),
                 SizedBox(height: 16),
-                Platform.isIOS
+                (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
                     ? CupertinoTextFormFieldRow(
                         placeholder: 'Password',
                         obscureText: true,
@@ -99,7 +99,7 @@ TextEditingController password=TextEditingController();
                       //  onChanged: registrationModel.setPassword,
                       ),
                 SizedBox(height: 32),
-                Platform.isIOS
+                (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
                     ? 
                     Authprovider.isLoading?CupertinoActivityIndicator() :
                     CupertinoButton.filled(

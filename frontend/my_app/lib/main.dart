@@ -52,8 +52,17 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   Future<void> _restore() async {
-    await context.read<authprovider>().restoreSession();
-    if (mounted) setState(() => _checking = false);
+    try {
+      await context
+          .read<authprovider>()
+          .restoreSession()
+          .timeout(const Duration(seconds: 12));
+    } catch (error, stackTrace) {
+      debugPrint('Session restore failed; showing sign-in screen: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
   }
 
   @override

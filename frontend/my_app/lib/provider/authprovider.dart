@@ -110,6 +110,38 @@ class authprovider with ChangeNotifier {
     }
   }
 
+  Future<Map<String, dynamic>> getTokenAllowance({
+    required String owner, required String spender, required String contractAddress,
+    String network = 'mainnet',
+  }) async {
+    if (_token == null) throw Exception('Please sign in first.');
+    final uri = Uri.parse('$_apiBase/token/allowance').replace(queryParameters: {
+      'owner': owner.trim(), 'spender': spender.trim(),
+      'contractAddress': contractAddress.trim(), 'network': network,
+    });
+    final response = await http.get(uri, headers: {
+      'Authorization': 'Bearer $_token', 'Accept': 'application/json',
+    });
+    final body = _decodeResponse(response.body);
+    if (response.statusCode != 200) throw Exception(body['message'] ?? 'Allowance lookup failed.');
+    return body;
+  }
+
+  Future<Map<String, dynamic>> prepareTokenApproval({
+    required String owner, required String spender, required String contractAddress,
+    required String amount, String network = 'mainnet',
+  }) async {
+    if (_token == null) throw Exception('Please sign in first.');
+    final response = await http.post(Uri.parse('$_apiBase/token/approve'),
+      headers: {'Authorization': 'Bearer $_token', 'Content-Type': 'application/json', 'Accept': 'application/json'},
+      body: jsonEncode({'owner': owner.trim(), 'spender': spender.trim(),
+        'contractAddress': contractAddress.trim(), 'amount': amount.trim(), 'network': network}),
+    );
+    final body = _decodeResponse(response.body);
+    if (response.statusCode != 200) throw Exception(body['message'] ?? 'Could not prepare token approval.');
+    return body;
+  }
+
   Future<Map<String, dynamic>> getTokenBalance(String address, {String network = 'mainnet'}) async {
     if (_token == null) throw Exception('Please sign in first.');
     if (network != 'mainnet' && network != 'testnet') {

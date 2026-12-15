@@ -152,6 +152,70 @@ export const transfer = async (req, res) => {
 
 export const mint = async (_req, res) => res.status(403).json({ message: "Token minting is disabled." });
 export const burn = async (_req, res) => res.status(403).json({ message: "Token burning is disabled." });
-export const getAllowance = async (_req, res) => res.status(501).json({ message: "Allowance lookup is not enabled." });
-export const approve = async (_req, res) => res.status(403).json({ message: "Approvals are not enabled in this application." });
+export const getAllowance = async (req, res) => {
+  try {
+    const network = String(req.query.network || "mainnet").toLowerCase();
+    if (!["mainnet", "testnet"].includes(network)) return res.status(400).json({ message: "network must be mainnet or testnet." });
+    const fullHost = network === "testnet"
+      ? (process.env.TRON_TESTNET_FULL_HOST || "https://nile.trongrid.io")
+      : (process.env.TRON_FULL_HOST || "https://api.trongrid.io");
+    const tronWeb = new TronWeb({ fullHost });
+    const { owner, spender, contractAddress } = req.query;
+    if (![owner, spender, contractAddress].every(v => typeof v === "string" && tronWeb.isAddress(v))) {
+      return res.status(400).json({ message: "Valid owner, spender and TRC-20 contract addresses are required." });
+    }
+    const contract = await tronWeb.contract().at(contractAddress);
+    const [raw, symbol, decimals] = await Promise.all([
+      contract.allowance(owner, spender).call(),
+      contract.symbol().call(),
+      contract.decimals().call()
+    ]);
+    const d = Number(decimals);
+    if (!Number.isInteger(d) || d < 0 || d > 18) return res.status(502).json({ message: "Invalid token decimals." });
+    return res.status(200).json({
+      network: network === "testnet" ? "TRON_NILE_TESTNET" : "TRON_MAINNET",
+      contractAddress, owner, spender, symbol: String(symbol), decimals: d,
+      allowanceRaw: raw.toString(), allowance: formatToken(raw, d), verifiedOnChain: true
+    });
+  } catch {
+    return res.status(502).json({ message: "Could not read allowance from the selected TRON network and token contract." });
+  }
+};
+export const approve = async (req, res) => {
+  try {
+    const { owner, spender, contractAddress, amount, network = "mainnet" } = req.body || {};
+    const selectedNetwork = String(network).toLowerCase();
+    if (!["mainnet", "testnet"].includes(selectedNetwork)) return res.status(400).json({ message: "network must be mainnet or testnet." });
+    const fullHost = selectedNetwork === "testnet"
+      ? (process.env.TRON_TESTNET_FULL_HOST || "https://nile.trongrid.io")
+      : (process.env.TRON_FULL_HOST || "https://api.trongrid.io");
+    const tronWeb = new TronWeb({ fullHost });
+    if (![owner, spender, contractAddress].every(v => typeof v === "string" && tronWeb.isAddress(v))) {
+      return res.status(400).json({ message: "Valid owner, spender and TRC-20 contract addresses are required." });
+    }
+    if (typeof amount !== "string" || !/^(?:0|[1-9]\\d{0,17})(?:\\.\\d{1,18})?$/.test(amount)) {
+      return res.status(400).json({ message: "Enter a valid non-negative approval amount." });
+    }
+    const contract = await tronWeb.contract().at(contractAddress);
+    const decimals = Number(await contract.decimals().call());
+    if (!Number.isInteger(decimals) || decimals < 0 || decimals > 18) return res.status(502).json({ message: "Invalid token decimals." });
+    const parts = amount.split(".");
+    if ((parts[1] || "").length > decimals) return res.status(400).json({ message: "Amount has too many decimal places." });
+    const units = (BigInt(parts[0]) * (10n ** BigInt(decimals)) + BigInt((parts[1] || "").padEnd(decimals, "0") || "0")).toString();
+    const built = await tronWeb.transactionBuilder.triggerSmartContract(
+      contractAddress, "approve(address,uint256)",
+      { feeLimit: 100000000, callValue: 0, shouldPollResponse: false },
+      [{ type: "address", value: spender }, { type: "uint256", value: units }], owner
+    );
+    if (!built?.result?.result || !built.transaction) return res.status(502).json({ message: "Could not construct unsigned approval transaction." });
+    return res.status(200).json({
+      status: "UNSIGNED_TRANSACTION", network: selectedNetwork === "testnet" ? "TRON_NILE_TESTNET" : "TRON_MAINNET",
+      contractAddress, owner, spender, amount, transaction: built.transaction,
+      requiresWalletSignature: true, broadcast: false,
+      warning: "Review the spender and allowance carefully in your wallet. Approval may let the spender move tokens up to this amount."
+    });
+  } catch {
+    return res.status(502).json({ message: "Unable to prepare approval. Check that the selected contract implements the TRC-20 approve method." });
+  }
+};
 export const transferFrom = async (_req, res) => res.status(403).json({ message: "Third-party transfers are disabled." });

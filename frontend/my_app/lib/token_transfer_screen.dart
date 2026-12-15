@@ -198,9 +198,24 @@ class _TokenTransferScreenState extends State<TokenTransferScreen> {
           ],
           if (_broadcast != null) ...[
             const SizedBox(height: 18),
-            const Text('Broadcast accepted by node', style: TextStyle(color: Colors.lightGreenAccent, fontSize: 18, fontWeight: FontWeight.bold)),
+            Text(
+              _broadcast!['confirmedOnChain'] == true
+                  ? (_broadcast!['executionResult'] == 'SUCCESS' ? 'Confirmed on TRON' : 'Confirmed, but execution failed')
+                  : 'Broadcast accepted • confirmation pending',
+              style: TextStyle(
+                color: _broadcast!['confirmedOnChain'] == true && _broadcast!['executionResult'] == 'SUCCESS'
+                    ? Colors.lightGreenAccent : Colors.orangeAccent,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             const SizedBox(height: 8),
-            const Text('This is not yet proof of final on-chain confirmation. Check the transaction in a trusted TRON explorer and re-verify the recipient token balance.', style: TextStyle(color: Colors.white)),
+            Text(
+              _broadcast!['confirmedOnChain'] == true && _broadcast!['executionResult'] == 'SUCCESS'
+                  ? 'The transaction was confirmed by the TRON node. Verify the recipient token balance and transaction details in a trusted explorer.'
+                  : 'The node accepted the broadcast, but final confirmation is not verified yet. Check the transaction in a trusted TRON explorer before treating the transfer as complete.',
+              style: const TextStyle(color: Colors.white),
+            ),
             if (_broadcast!['txId'] != null)
               SelectableText('Transaction ID: ${_broadcast!['txId']}', style: const TextStyle(color: Colors.white70)),
             SelectableText(const JsonEncoder.withIndent('  ').convert(_broadcast), style: const TextStyle(color: Colors.white70, fontSize: 11)),

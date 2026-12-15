@@ -1,11 +1,11 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 class AllowancePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Platform.isIOS
+    return (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
         ? CupertinoPageScaffold(
            backgroundColor: Color.fromARGB(255, 17, 3, 54),
             navigationBar: CupertinoNavigationBar(
@@ -66,7 +66,7 @@ class AllowancePage extends StatelessWidget {
                 ),
               ),
           SizedBox(height: 16),
-              Platform.isIOS
+              (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
                   ? CupertinoButton.filled(
                     
                       onPressed: () {

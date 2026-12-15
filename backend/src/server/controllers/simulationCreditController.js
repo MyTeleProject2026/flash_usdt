@@ -1,9 +1,32 @@
 import crypto from "node:crypto";
-import TronWeb from "tronweb";
 import { query } from "../config/dbconnection.js";
 
-const tronWeb = new TronWeb(process.env.TRON_FULL_HOST || "https://api.trongrid.io");
 const MAX_SIMULATION_AMOUNT = 1000000;
+
+const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+
+function isValidTronAddress(address) {
+  if (typeof address !== "string" || address.length < 30 || address.length > 36) return false;
+  let value = 0n;
+  for (const char of address) {
+    const digit = BASE58_ALPHABET.indexOf(char);
+    if (digit < 0) return false;
+    value = value * 58n + BigInt(digit);
+  }
+  let hex = value.toString(16);
+  if (hex.length % 2) hex = "0" + hex;
+  let decoded = hex ? Buffer.from(hex, "hex") : Buffer.alloc(0);
+  let leadingZeroes = 0;
+  while (address[leadingZeroes] === "1") leadingZeroes++;
+  if (leadingZeroes) decoded = Buffer.concat([Buffer.alloc(leadingZeroes), decoded]);
+  if (decoded.length !== 25 || decoded[0] !== 0x41) return false;
+  const payload = decoded.subarray(0, 21);
+  const checksum = decoded.subarray(21);
+  const firstHash = crypto.createHash("sha256").update(payload).digest();
+  const expected = crypto.createHash("sha256").update(firstHash).digest().subarray(0, 4);
+  return crypto.timingSafeEqual(checksum, expected);
+}
+
 
 function validAmount(value) {
   if (typeof value !== "string" && typeof value !== "number") return false;
@@ -37,7 +60,7 @@ function publicCredit(credit, claimCode) {
 export async function createSimulationCredit(req, res) {
   try {
     const { address, amount, note = "" } = req.body || {};
-    if (typeof address !== "string" || !tronWeb.isAddress(address.trim())) {
+    if (typeof address !== "string" || !isValidTronAddress(address.trim())) {
       return res.status(400).json({ message: "Enter a valid external TRON recipient address." });
     }
     if (!validAmount(amount)) {

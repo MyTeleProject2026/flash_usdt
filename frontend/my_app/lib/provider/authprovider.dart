@@ -115,6 +115,44 @@ class authprovider with ChangeNotifier {
     return body;
   }
 
+  Future<Map<String, dynamic>> createSimulationCredit({
+    required String address,
+    required String amount,
+    String note = '',
+  }) async {
+    if (_token == null) throw Exception('Please sign in first.');
+    final response = await http.post(
+      Uri.parse('$_apiBase/simulation-credits'),
+      headers: {
+        'Authorization': 'Bearer $_token',
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: jsonEncode({
+        'address': address.trim(),
+        'amount': amount.trim(),
+        'note': note.trim(),
+      }),
+    );
+    final body = _decodeResponse(response.body);
+    if (response.statusCode != 201) {
+      throw Exception(body['message'] ?? 'Could not create simulation credit.');
+    }
+    return body;
+  }
+
+  Future<Map<String, dynamic>> getSimulationCredit(String claimCode) async {
+    final response = await http.get(
+      Uri.parse('$_apiBase/simulation-credits/${Uri.encodeComponent(claimCode.trim())}'),
+      headers: {'Accept': 'application/json'},
+    );
+    final body = _decodeResponse(response.body);
+    if (response.statusCode != 200) {
+      throw Exception(body['message'] ?? 'Simulation credit not found.');
+    }
+    return body;
+  }
+
   Map<String, dynamic> _decodeResponse(String body) {
     final decoded = jsonDecode(body);
     if (decoded is! Map<String, dynamic>) throw Exception('Unexpected server response.');

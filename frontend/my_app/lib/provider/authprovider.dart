@@ -17,6 +17,49 @@ class authprovider with ChangeNotifier {
   String? get userId => _userId;
   String? get address => _address;
 
+  Future<void> restoreSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedToken = prefs.getString('token');
+    if (savedToken == null || savedToken.isEmpty) return;
+    try {
+      final response = await http.get(
+        Uri.parse('$_apiBase/auth/me'),
+        headers: {'Authorization': 'Bearer $savedToken', 'Accept': 'application/json'},
+      );
+      if (response.statusCode != 200) {
+        await prefs.remove('token');
+        await prefs.remove('userId');
+        await prefs.remove('walletAddress');
+        return;
+      }
+      final body = _decodeResponse(response.body);
+      final user = body['user'];
+      if (user is! Map) throw Exception('Invalid session response.');
+      _token = savedToken;
+      _userId = user['userId']?.toString();
+      _address = user['address']?.toString();
+      if (_address != null && _address!.isNotEmpty) {
+        await prefs.setString('walletAddress', _address!);
+      }
+    } catch (_) {
+      _token = null;
+      _userId = null;
+      _address = null;
+    }
+    notifyListeners();
+  }
+
+  Future<void> logout() async {
+    _token = null;
+    _userId = null;
+    _address = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('token');
+    await prefs.remove('userId');
+    await prefs.remove('walletAddress');
+    notifyListeners();
+  }
+
   Future<void> register(String name, String email, String password) async {
     _isLoading = true;
     notifyListeners();

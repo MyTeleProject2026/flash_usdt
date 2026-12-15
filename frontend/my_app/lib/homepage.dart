@@ -1,188 +1,161 @@
-import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:iconsax/iconsax.dart';
+import 'package:provider/provider.dart';
+import 'package:my_app/provider/authprovider.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key, required this.onNavigate});
+  final ValueChanged<int> onNavigate;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  bool _loading = true;
+  String? _error;
+  int _simulationCount = 0;
+  List<Map<String, dynamic>> _recent = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOverview();
+  }
+
+  Future<void> _loadOverview() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final items = await context.read<authprovider>().getMySimulationCredits();
+      if (!mounted) return;
+      setState(() {
+        _recent = items.take(3).toList();
+        _simulationCount = items.length;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) ? _buildCupertinoHomePage() : _buildMaterialHomePage();
-  }
-
-  Widget _buildCupertinoHomePage() {
-    return CupertinoPageScaffold(
-      backgroundColor: const Color.fromARGB(255, 17, 3, 54),
-      child: _buildCommonContent(isIOS: true),
-    );
-  }
-
-  Widget _buildMaterialHomePage() {
+    final auth = context.watch<authprovider>();
     return Scaffold(
-      body: _buildCommonContent(isIOS: false),
-      backgroundColor: const Color.fromARGB(255, 17, 3, 54),
-    );
-  }
-
-  Widget _buildCommonContent({required bool isIOS}) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            _buildMainCard(),
-            SizedBox(height: 20),
-            _buildTokensTabs(),
-            Expanded(child: _buildTokensList()),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMainCard() {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Colors.blue.shade400, const Color.fromARGB(255, 18, 104, 190)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildHeader(),
-            SizedBox(height: 20),
-            _buildMainBalance(),
-            SizedBox(height: 20),
-            _buildActionButtons(),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          'Hello, Jade',
-          style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
-        ),
-        CircleAvatar(
-          radius: 20,
-          backgroundImage: AssetImage('assets/images/profile_image.jpg'),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMainBalance() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Demo preview • not a real wallet balance',
-          style: TextStyle(color: Colors.white70, fontSize: 16),
-        ),
-        SizedBox(height: 8),
-        Row(
-          children: [
-            Text(
-              '—',
-              style: TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.bold),
-            ),
-            SizedBox(width: 8),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildActionButtons() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        _buildActionButton('Send', Iconsax.send_1),
-        _buildActionButton('Receive', Iconsax.receive_square),
-      ],
-    );
-  }
-
-  Widget _buildActionButton(String label, IconData icon) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: Colors.white, size: 20),
-          SizedBox(width: 8),
-          Text(label, style: TextStyle(color: Colors.white)),
+      backgroundColor: const Color(0xFF110336),
+      appBar: AppBar(
+        title: const Text('FLASH USDT • Dashboard'),
+        backgroundColor: const Color(0xFF1C055C),
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            tooltip: 'Refresh dashboard',
+            onPressed: _loading ? null : _loadOverview,
+            icon: const Icon(Icons.refresh),
+          ),
+          IconButton(
+            tooltip: 'Sign out',
+            onPressed: () => auth.logout(),
+            icon: const Icon(Icons.logout),
+          ),
         ],
       ),
-    );
-  }
-
-  Widget _buildTokensTabs() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Row(
+      body: RefreshIndicator(
+        onRefresh: _loadOverview,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
           children: [
-            _buildTab('Tokens', isSelected: true),
-            SizedBox(width: 16),
-            _buildTab('Flash USDT', isSelected: false),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF315BCB), Color(0xFF183A83)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Welcome back', style: TextStyle(color: Colors.white70)),
+                  SizedBox(height: 8),
+                  Text('Your wallet workspace', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.bold)),
+                  SizedBox(height: 10),
+                  Text('No app-created balance is represented as real USDT. Use on-chain verification to read genuine token balances.', style: TextStyle(color: Colors.white)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text('Connected services', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            Card(
+              color: const Color(0xFF25105E),
+              child: ListTile(
+                leading: Icon(_error == null && !_loading ? Icons.cloud_done : Icons.cloud_off,
+                    color: _error == null && !_loading ? Colors.greenAccent : Colors.orangeAccent),
+                title: const Text('FLASH API', style: TextStyle(color: Colors.white)),
+                subtitle: Text(
+                  _loading ? 'Checking authenticated simulation history…' :
+                  _error == null ? 'Authenticated API request succeeded' : 'API request failed: $_error',
+                  style: const TextStyle(color: Colors.white70),
+                ),
+                trailing: IconButton(onPressed: _loadOverview, icon: const Icon(Icons.refresh, color: Colors.white)),
+              ),
+            ),
+            Card(
+              color: const Color(0xFF25105E),
+              child: ListTile(
+                leading: const Icon(Icons.science_outlined, color: Colors.orangeAccent),
+                title: const Text('Simulation records', style: TextStyle(color: Colors.white)),
+                subtitle: const Text('Demo ledger only • not spendable • not on-chain', style: TextStyle(color: Colors.white70)),
+                trailing: Text(_loading ? '…' : '$_simulationCount', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text('Available actions', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            _action(Icons.account_balance_wallet_outlined, 'Verify token balance', 'Read genuine TRON token balances', 3),
+            _action(Icons.send_outlined, 'Send tokens', 'Prepare and sign a genuine wallet transfer', 4),
+            _action(Icons.science_outlined, 'Simulation credits', 'Create and verify clearly labelled demo records', 5),
+            _action(Icons.swap_horiz, 'Swap / Mint & Burn', 'Not connected: no live swap or mint contract configured', null, enabled: false),
+            _action(Icons.verified_user_outlined, 'Allowance', 'Not connected: approval transaction workflow is not implemented', null, enabled: false),
+            const SizedBox(height: 18),
+            const Text('Recent simulation records', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            if (_loading) const Center(child: Padding(padding: EdgeInsets.all(18), child: CircularProgressIndicator()))
+            else if (_recent.isEmpty)
+              const Card(color: Color(0xFF25105E), child: Padding(padding: EdgeInsets.all(16), child: Text('No simulation records yet.', style: TextStyle(color: Colors.white70))))
+            else
+              ..._recent.map((item) => Card(
+                color: const Color(0xFF25105E),
+                child: ListTile(
+                  leading: const Icon(Icons.receipt_long, color: Colors.orangeAccent),
+                  title: Text('${item['amount'] ?? '—'} FUSDT-SIM', style: const TextStyle(color: Colors.white)),
+                  subtitle: Text('${item['address'] ?? 'Recipient unavailable'}\nSIMULATION ONLY • ${item['status'] ?? 'unknown'}', style: const TextStyle(color: Colors.white70)),
+                  isThreeLine: true,
+                ),
+              )),
+            const SizedBox(height: 12),
+            const Text('Security reminder: never enter a recovery phrase or private key into this application. Review network, token contract, recipient and fees in your wallet before signing any real transfer.', style: TextStyle(color: Colors.white54, fontSize: 12)),
           ],
         ),
-      ],
-    );
-  }
-
-  Widget _buildTab(String label, {required bool isSelected}) {
-    return Text(
-      label,
-      style: TextStyle(
-        color: isSelected ? Colors.white : Colors.white60,
-        fontSize: 18,
-        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
       ),
     );
   }
 
-  Widget _buildTokensList() {
-    final tokens = <(String, String, String, double)>[];
-    if (tokens.isEmpty) {
-      return const Center(child: Text('No verified wallet activity yet. Simulation credits are not on-chain USDT.', style: TextStyle(color: Colors.white70), textAlign: TextAlign.center));
-    }
-
-    return ListView.separated(
-      itemCount: tokens.length,
-      separatorBuilder: (context, index) => Divider(color: Colors.white24),
-      itemBuilder: (context, index) {
-        final token = tokens[index];
-        return ListTile(
-          leading: CircleAvatar(
-            // backgroundImage: AssetImage(token.$4),
-          ),
-          title: Text(token.$1, style: TextStyle(color: Colors.white)),
-          subtitle: Text(token.$2, style: TextStyle(color: Colors.white70)),
-          trailing: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(token.$3, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-            ],
-          ),
-        );
-      },
+  Widget _action(IconData icon, String title, String detail, int? index, {bool enabled = true}) {
+    return Card(
+      color: const Color(0xFF25105E),
+      child: ListTile(
+        enabled: enabled,
+        leading: Icon(icon, color: enabled ? Colors.lightBlueAccent : Colors.white38),
+        title: Text(title, style: TextStyle(color: enabled ? Colors.white : Colors.white54)),
+        subtitle: Text(detail, style: const TextStyle(color: Colors.white70)),
+        trailing: Icon(enabled ? Icons.chevron_right : Icons.lock_outline, color: Colors.white54),
+        onTap: enabled && index != null ? () => widget.onNavigate(index) : null,
+      ),
     );
   }
 }

@@ -1,22 +1,24 @@
-# Simulation credit API
+# FUSDT simulation credits
 
-These records are an application-only demonstration ledger. They are not blockchain transactions, do not alter a wallet's balance, are not spendable, and must never be represented as genuine USDT.
+These records are an application-only demonstration ledger. They are **not USDT**, are not blockchain transactions, do not alter any external wallet balance, and are not spendable or transferable. The display symbol is `FUSDT-SIM`. The `TRON_MAINNET_SIMULATION` label describes the address/network context only; it does not mean anything was sent to TRON Mainnet.
 
-## Required Render environment variables
+## Backend configuration
 
-- `MONGODB_URI`: MongoDB connection string.
-- `JWT_SECRET`: long random secret used to sign account sessions.
-- `FRONTEND_URL`: exact deployed frontend origin.
-- `SIMULATION_CREDIT_ADMIN_TOKEN`: a long random owner-only token. Keep it only in Render's backend environment; never put it in Flutter source code or a public static site.
-- `TRON_FULL_HOST`: optional; defaults to `https://api.trongrid.io`.
+The existing backend requires:
+- `DATABASE_URL`: existing Neon PostgreSQL connection string.
+- `JWT_SECRET`: existing account-session signing secret.
+- `FRONTEND_URL`: deployed frontend origin for CORS.
+- `TRON_FULL_HOST`: optional address-validation node; defaults to TRON Mainnet public endpoint.
 
-## Create a simulation credit
+Do not put database credentials, JWT secrets, or owner tokens in Flutter source code or the public frontend.
+
+## Create a simulation record
+
+Authenticated endpoint:
 
 `POST /api/simulation-credits`
 
-Headers:
-`Authorization: Bearer <SIMULATION_CREDIT_ADMIN_TOKEN>`
-`Content-Type: application/json`
+Headers: `Authorization: Bearer <account JWT>`, `Content-Type: application/json`.
 
 Body:
 ```json
@@ -27,20 +29,20 @@ Body:
 }
 ```
 
-The response returns a one-time claim code. Share it only with the intended recipient.
+The API validates the TRON address and amount, stores `asset=FUSDT-SIM`, `network=TRON_MAINNET_SIMULATION`, `status=SIMULATED`, `spendable=false`, and `is_on_chain=false` in the existing Neon `simulation_credits` table. It returns a one-time random claim code. Share that code only with the intended recipient.
 
-## Recipient lookup
+## Recipient verification
+
+Public endpoint:
 
 `GET /api/simulation-credits/<claimCode>`
 
-The response is always marked `SIMULATED — NOT ON-CHAIN USDT`, with `spendable: false` and `isOnChain: false`.
+A recipient can use the in-app Simulation screen to look up the claim code without signing in. The response is explicitly marked simulated and not on-chain. Records expire 24 hours after creation; expiration is computed from `created_at`, so no schema migration is required.
 
-## Important
+## Important boundaries
 
-The API does not sign, broadcast, mint, transfer, or modify any TRON transaction. Genuine TRON USDT balances must be read from the official TRC-20 USDT contract and verified against confirmed on-chain transactions.
-
-## Read a genuine USDT balance (read-only)
-
-Authenticated users can call `GET /api/token/balance?address=<TRON_ADDRESS>` with their account JWT in the Authorization header. This queries the configured TRON Mainnet USDT contract using a read-only contract call. It does not send a transaction or require a wallet private key. The response includes the queried address, contract address, six-decimal balance, and `verifiedOnChain: true`.
-
-All write operations (`transfer`, `mint`, `burn`, `approve`, and `transferFrom`) remain disabled until a legitimate wallet-signing and transaction-verification design is implemented.
+- This feature does not mint, transfer, sign, broadcast, or alter any TRON token.
+- It does not change TronLink, Trust Wallet, Binance, or any independent wallet's token balance.
+- It must not be presented as a real USDT deposit or as proof of funds.
+- Genuine USDT balances must be read from the official TRC-20 USDT contract.
+- Real test transfers must use a separately deployed test token on Nile, clearly labelled as a test asset.

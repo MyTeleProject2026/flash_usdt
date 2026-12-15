@@ -1,5 +1,7 @@
 import TronWeb from "tronweb";
 
+const OFFICIAL_TRON_USDT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+
 function formatToken(rawValue, decimals) {
   const raw = BigInt(rawValue.toString());
   const divisor = 10n ** BigInt(decimals);
@@ -21,7 +23,7 @@ export const getBalance = async (req, res) => {
       : (process.env.TRON_FULL_HOST || "https://api.trongrid.io");
     const contractAddress = isTestnet
       ? process.env.TRON_TESTNET_USDT_CONTRACT
-      : (process.env.TRON_USDT_CONTRACT || "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t");
+      : OFFICIAL_TRON_USDT;
 
     if (!contractAddress) {
       return res.status(503).json({
@@ -46,6 +48,9 @@ export const getBalance = async (req, res) => {
       contract.decimals().call()
     ]);
     const decimals = Number(decimalsValue);
+    if (!isTestnet && (String(symbol) !== "USDT" || decimals !== 6 || contractAddress !== OFFICIAL_TRON_USDT)) {
+      return res.status(502).json({ message: "The official TRON USDT contract identity could not be verified." });
+    }
     if (!Number.isInteger(decimals) || decimals < 0 || decimals > 18) {
       return res.status(502).json({ message: "Token contract returned invalid decimals." });
     }
@@ -98,6 +103,9 @@ export const transfer = async (req, res) => {
     const contract = await tronWeb.contract().at(contractAddress);
     const decimals = Number(await contract.decimals().call());
     const symbol = String(await contract.symbol().call());
+    if (!isTestnet && (symbol !== "USDT" || decimals !== 6 || contractAddress !== OFFICIAL_TRON_USDT)) {
+      return res.status(502).json({ message: "The official TRON USDT contract identity could not be verified." });
+    }
     if (!Number.isInteger(decimals) || decimals < 0 || decimals > 18) {
       return res.status(502).json({ message: "Token contract returned invalid decimals." });
     }

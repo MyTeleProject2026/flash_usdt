@@ -79,14 +79,52 @@ class TronWalletBridge {
     final txId = normalized['txid'] ??
         (normalized['transaction'] is Map ? normalized['transaction']['txID'] : null) ??
         js.getProperty(signed, 'txID')?.toString();
+    var confirmedOnChain = false;
+    var executionResult = 'PENDING';
+    Map<String, dynamic>? transactionInfo;
+    if (txId != null && txId.toString().isNotEmpty) {
+      for (var attempt = 0; attempt < 12; attempt++) {
+        await Future.delayed(const Duration(seconds: 5));
+        try {
+          final infoValue = await js.promiseToFuture(
+            js.callMethod(trx, 'getTransactionInfo', [txId.toString()]),
+          );
+          final info = js.dartify(infoValue);
+          if (info is Map && info.isNotEmpty) {
+            transactionInfo = Map<String, dynamic>.from(info);
+            final receiptInfo = info['receipt'];
+            final resultCode = receiptInfo is Map ? receiptInfo['result']?.toString() : null;
+            if (resultCode == 'SUCCESS') {
+              confirmedOnChain = true;
+              executionResult = 'SUCCESS';
+              break;
+            }
+            if (resultCode == 'FAILED' || resultCode == 'REVERT' || info['result'] == 'FAILED') {
+              confirmedOnChain = true;
+              executionResult = resultCode ?? info['result'].toString();
+              break;
+            }
+          }
+        } catch (_) {
+          // The node may not have indexed the transaction yet. Keep polling
+          // without rebroadcasting or requesting another wallet signature.
+        }
+      }
+    }
     return {
       'broadcastAccepted': true,
       'txId': txId?.toString(),
       'network': network,
       'sender': activeAddress,
       'receipt': normalized,
-      'confirmedOnChain': false,
-      'note': 'Broadcast accepted by the node. Wait for on-chain confirmation and verify the transaction before treating the transfer as complete.'
+      'transactionInfo': transactionInfo,
+      'confirmedOnChain': confirmedOnChain,
+      'executionResult': executionResult,
+      'note': confirmedOnChain
+          ? (executionResult == 'SUCCESS'
+              ? 'Transaction confirmed on-chain successfully.'
+              : 'Transaction was confirmed on-chain but execution failed.')
+          : 'Broadcast was accepted, but confirmation is still pending. Verify the transaction on a trusted TRON explorer.'
     };
   }
 }

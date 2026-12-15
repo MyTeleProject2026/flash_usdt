@@ -1,4 +1,4 @@
-// import 'dart:io';
+// import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 // import 'package:flutter/material.dart';
 // import 'package:flutter/cupertino.dart';
 // import 'package:my_app/provider/authprovider.dart';
@@ -22,7 +22,7 @@
 
 //   @override
 //   Widget build(BuildContext context) {
-//     return Platform.isIOS ? _buildCupertinoLoginScreen(context) : _buildMaterialLoginScreen(context);
+//     return (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) ? _buildCupertinoLoginScreen(context) : _buildMaterialLoginScreen(context);
 //   }
 
 //   Widget _buildCupertinoLoginScreen(BuildContext context) {
@@ -148,7 +148,7 @@
 // }
 
 
-// import 'dart:io';
+// import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 // import 'package:flutter/material.dart';
 // import 'package:flutter/cupertino.dart';
 // import 'package:my_app/provider/authprovider.dart';
@@ -171,7 +171,7 @@
 
 //   @override
 //   Widget build(BuildContext context) {
-//     return Platform.isIOS ? _buildCupertinoLoginScreen(context) : _buildMaterialLoginScreen(context);
+//     return (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) ? _buildCupertinoLoginScreen(context) : _buildMaterialLoginScreen(context);
 //   }
 
 //   Widget _buildCupertinoLoginScreen(BuildContext context) {
@@ -328,7 +328,7 @@
 // }
 
 
-import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:my_app/provider/authprovider.dart';
@@ -351,7 +351,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Platform.isIOS ? _buildCupertinoLoginScreen(context) : _buildMaterialLoginScreen(context);
+    return (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) ? _buildCupertinoLoginScreen(context) : _buildMaterialLoginScreen(context);
   }
 
   Widget _buildCupertinoLoginScreen(BuildContext context) {

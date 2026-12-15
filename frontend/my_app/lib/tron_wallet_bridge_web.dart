@@ -2,13 +2,13 @@ import 'dart:js_util' as js;
 
 class TronWalletBridge {
   Future<Map<String, dynamic>> connect({required String network}) async {
-    final provider = js.getProperty(js.globalThis, 'tron');
+    final provider = js.getProperty(js.globalThis, 'tronLink');
     if (provider == null) {
       throw Exception('TronLink was not detected. Install or unlock the TronLink browser extension.');
     }
 
     await js.promiseToFuture(js.callMethod(provider, 'request', [
-      js.jsify({'method': 'eth_requestAccounts'})
+      js.jsify({'method': 'tron_requestAccounts'})
     ]));
 
     final tronWeb = js.getProperty(provider, 'tronWeb');
@@ -40,7 +40,7 @@ class TronWalletBridge {
     required String expectedSender,
     required String network,
   }) async {
-    final provider = js.getProperty(js.globalThis, 'tron');
+    final provider = js.getProperty(js.globalThis, 'tronLink');
     if (provider == null) {
       throw Exception('TronLink is not available. Reconnect your wallet.');
     }

@@ -11,7 +11,7 @@ class TronWalletBridge {
       js.jsify({'method': 'tron_requestAccounts'})
     ]));
 
-    final tronWeb = js.getProperty(provider, 'tronWeb');
+    final tronWeb = js.getProperty(js.globalThis, 'tronWeb') ?? js.getProperty(provider, 'tronWeb');
     if (tronWeb == null || tronWeb == false) {
       throw Exception('TronLink did not provide an authorized TRON connection.');
     }
@@ -44,7 +44,7 @@ class TronWalletBridge {
     if (provider == null) {
       throw Exception('TronLink is not available. Reconnect your wallet.');
     }
-    final tronWeb = js.getProperty(provider, 'tronWeb');
+    final tronWeb = js.getProperty(js.globalThis, 'tronWeb') ?? js.getProperty(provider, 'tronWeb');
     if (tronWeb == null || tronWeb == false) {
       throw Exception('TronLink is not authorized. Reconnect your wallet.');
     }

@@ -3,6 +3,8 @@
 // import 'package:flutter/cupertino.dart';
 // import 'package:my_app/provider/authprovider.dart';
 // import 'package:provider/provider.dart';
+import 'package:my_app/bottomnavigationbar.dart';
+import 'package:my_app/create_account.dart';
 
 
 // class LoginScreen extends StatefulWidget {
@@ -342,10 +344,20 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  void _login(BuildContext context) {
-    if (_formKey.currentState!.validate()) {
-      _formKey.currentState!.save();
-      Provider.of<authprovider>(context, listen: false).login();
+  Future<void> _login(BuildContext context) async {
+    if (!_formKey.currentState!.validate()) return;
+    _formKey.currentState!.save();
+    try {
+      await context.read<authprovider>().login();
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => HomePage()),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
     }
   }
 
@@ -525,7 +537,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text('Don\'t have an account? ', style: TextStyle(color: Colors.white, fontSize: 16)),
-                    Text('Create Now', style: TextStyle(decoration: TextDecoration.underline, color: Color.fromARGB(255, 110, 147, 211), fontSize: 16)),
+                    GestureDetector(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => CreateAccountScreen()),
+                      ),
+                      child: const Text('Create Now', style: TextStyle(decoration: TextDecoration.underline, color: Color.fromARGB(255, 110, 147, 211), fontSize: 16)),
+                    ),
                   ],
                 ),
               ],

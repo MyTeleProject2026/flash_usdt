@@ -85,7 +85,7 @@ class _HomePageState extends State<HomePage> {
                   label: 'D Transfer',
                 ),
                 BottomNavigationBarItem(
-                  icon: Icon(Iconsax.verify),
+                  icon: Icon(Icons.verified_user),
                   label: 'Verify',
                 ),
               ],

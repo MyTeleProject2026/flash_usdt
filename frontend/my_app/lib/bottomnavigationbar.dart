@@ -7,6 +7,7 @@ import 'package:my_app/homepage.dart';
 import 'package:my_app/mintAndBurn.dart';
 import 'package:my_app/token_balance_screen.dart';
 import 'package:my_app/token_transfer_screen.dart';
+import 'package:my_app/simulation_credit_screen.dart';
 
 class HomePage extends StatefulWidget {
   @override
@@ -24,6 +25,7 @@ class _HomePageState extends State<HomePage> {
     AllowancePage(),
     const TokenBalanceScreen(),
     const TokenTransferScreen(),
+    const SimulationCreditScreen(),
   ];
 
   void _onItemTapped(int index) {
@@ -51,6 +53,7 @@ class _HomePageState extends State<HomePage> {
                 ),
                 BottomNavigationBarItem(icon: Icon(CupertinoIcons.person), label: 'Profile'),
                 BottomNavigationBarItem(icon: Icon(CupertinoIcons.paperplane), label: 'Send'),
+                BottomNavigationBarItem(icon: Icon(CupertinoIcons.doc_text_search), label: 'Simulate'),
               ],
               currentIndex: _selectedIndex,
               onTap: _onItemTapped,
@@ -86,6 +89,7 @@ class _HomePageState extends State<HomePage> {
                 ),
                 BottomNavigationBarItem(icon: Icon(Icons.verified_user), label: 'Verify'),
                 BottomNavigationBarItem(icon: Icon(Icons.send), label: 'Send'),
+                BottomNavigationBarItem(icon: Icon(Icons.science_outlined), label: 'Simulate'),
               ],
             ),
           );

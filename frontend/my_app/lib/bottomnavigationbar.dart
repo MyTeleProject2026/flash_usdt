@@ -1,92 +1,70 @@
-import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:my_app/AllowencPage.dart'; // Fixed the typo
 import 'package:my_app/homepage.dart';
-import 'package:my_app/mintAndBurn.dart';
 import 'package:my_app/token_balance_screen.dart';
 import 'package:my_app/token_transfer_screen.dart';
 import 'package:my_app/simulation_credit_screen.dart';
 
 class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+
   @override
-  _HomePageState createState() => _HomePageState();
+  State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
 
-  // List of screens to navigate between
   late final List<Widget> _screens = [
     HomeScreen(onNavigate: _onItemTapped),
-    // CenterCardScreen(),
-    SwapScreen(),
-    AllowancePage(),
     const TokenBalanceScreen(),
     const TokenTransferScreen(),
     const SimulationCreditScreen(),
   ];
 
   void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+    if (index < 0 || index >= _screens.length) return;
+    setState(() => _selectedIndex = index);
   }
 
   @override
   Widget build(BuildContext context) {
-    return (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
-        ? CupertinoTabScaffold(
-            tabBar: CupertinoTabBar(
-              activeColor: Colors.blue,
-              inactiveColor: Colors.white,
-              backgroundColor: Color.fromARGB(255, 17, 3, 54),
-              items: const <BottomNavigationBarItem>[
-                BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-                BottomNavigationBarItem(icon: Icon(Icons.swap_horiz), label: 'Mint & Burn'),
-                BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet), label: 'D Transfer'),
-                BottomNavigationBarItem(icon: Icon(Icons.verified_user), label: 'Verify'),
-                BottomNavigationBarItem(icon: Icon(Icons.send), label: 'Send'),
-                BottomNavigationBarItem(icon: Icon(Icons.science_outlined), label: 'Simulate'),
-              ],
-              currentIndex: _selectedIndex,
-              onTap: _onItemTapped,
-            ),
-            tabBuilder: (context, index) {
-              return CupertinoTabView(
-                builder: (context) {
-                  return _screens[index];
-                },
-              );
-            },
-          )
-        : Scaffold(
-            body: _screens[_selectedIndex],
-            bottomNavigationBar: BottomNavigationBar(
-              backgroundColor: Color.fromARGB(255, 28, 5, 92),
-              currentIndex: _selectedIndex,
-              unselectedItemColor: Colors.white,
-              onTap: _onItemTapped,
-              selectedItemColor: Colors.blue,
-              items: const <BottomNavigationBarItem>[
-                BottomNavigationBarItem(
-                  icon: Icon(Iconsax.home),
-                  label: 'Home',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Iconsax.send_1),
-                  label: 'Mint & Burn',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Iconsax.money),
-                  label: 'D Transfer',
-                ),
-                BottomNavigationBarItem(icon: Icon(Icons.verified_user), label: 'Verify'),
-                BottomNavigationBarItem(icon: Icon(Icons.send), label: 'Send'),
-                BottomNavigationBarItem(icon: Icon(Icons.science_outlined), label: 'Simulate'),
-              ],
-            ),
-          );
+    const items = <BottomNavigationBarItem>[
+      BottomNavigationBarItem(icon: Icon(Iconsax.home), label: 'Home'),
+      BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet), label: 'Verify'),
+      BottomNavigationBarItem(icon: Icon(Icons.send), label: 'Send'),
+      BottomNavigationBarItem(icon: Icon(Icons.science_outlined), label: 'Simulate'),
+    ];
+
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      return CupertinoTabScaffold(
+        tabBar: CupertinoTabBar(
+          activeColor: Colors.blue,
+          inactiveColor: Colors.white,
+          backgroundColor: const Color(0xFF110336),
+          items: items,
+          currentIndex: _selectedIndex,
+          onTap: _onItemTapped,
+        ),
+        tabBuilder: (context, index) => CupertinoTabView(
+          builder: (context) => _screens[index],
+        ),
+      );
+    }
+
+    return Scaffold(
+      body: IndexedStack(index: _selectedIndex, children: _screens),
+      bottomNavigationBar: BottomNavigationBar(
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: const Color(0xFF1C055C),
+        currentIndex: _selectedIndex,
+        unselectedItemColor: Colors.white,
+        selectedItemColor: Colors.lightBlueAccent,
+        onTap: _onItemTapped,
+        items: items,
+      ),
+    );
   }
 }

@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import User from "../models/User.js";
 import asyncHandler from "express-async-handler";
+import { query } from "../config/dbconnection.js";
 
 function createToken(userId) {
   if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is not configured.");
@@ -14,28 +14,31 @@ export const register = asyncHandler(async (req, res) => {
     return res.status(400).json({ message: "Name, email, and a password of at least 8 characters are required." });
   }
   const normalizedEmail = String(email).trim().toLowerCase();
-  const existingUser = await User.findOne({ email: normalizedEmail });
-  if (existingUser) return res.status(409).json({ message: "User already exists." });
-
-  const hashedPassword = await bcrypt.hash(password, 12);
-  const user = await User.create({ name: String(name).trim(), email: normalizedEmail, password: hashedPassword, transactions: [] });
-  return res.status(201).json({
-    token: createToken(user._id.toString()),
-    user: { userId: user._id, name: user.name, email: user.email, address: null, walletConnected: false }
-  });
+  const passwordHash = await bcrypt.hash(password, 12);
+  try {
+    const result = await query(
+      "INSERT INTO app_users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, name, email, tron_address",
+      [String(name).trim(), normalizedEmail, passwordHash]
+    );
+    const user = result.rows[0];
+    return res.status(201).json({
+      token: createToken(String(user.id)),
+      user: { userId: user.id, name: user.name, email: user.email, address: user.tron_address, walletConnected: Boolean(user.tron_address) }
+    });
+  } catch (error) {
+    if (error.code === "23505") return res.status(409).json({ message: "User already exists." });
+    throw error;
+  }
 });
 
 export const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body || {};
-  if (!email || typeof password !== "string") {
-    return res.status(400).json({ message: "Email and password are required." });
-  }
-  const user = await User.findOne({ email: String(email).trim().toLowerCase() }).select("+password");
-  if (!user || !(await bcrypt.compare(password, user.password))) {
-    return res.status(401).json({ message: "Invalid email or password." });
-  }
+  if (!email || typeof password !== "string") return res.status(400).json({ message: "Email and password are required." });
+  const result = await query("SELECT id, name, email, password_hash, tron_address FROM app_users WHERE email = $1", [String(email).trim().toLowerCase()]);
+  const user = result.rows[0];
+  if (!user || !(await bcrypt.compare(password, user.password_hash))) return res.status(401).json({ message: "Invalid email or password." });
   return res.status(200).json({
-    token: createToken(user._id.toString()),
-    user: { userId: user._id, name: user.name, email: user.email, address: user.address || null, walletConnected: Boolean(user.address) }
+    token: createToken(String(user.id)),
+    user: { userId: user.id, name: user.name, email: user.email, address: user.tron_address, walletConnected: Boolean(user.tron_address) }
   });
 });

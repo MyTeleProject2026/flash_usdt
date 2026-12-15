@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
@@ -30,7 +30,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Platform.isIOS
+    return (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
         ? CupertinoTabScaffold(
             tabBar: CupertinoTabBar(
               activeColor: Colors.blue,

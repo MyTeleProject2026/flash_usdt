@@ -5,6 +5,7 @@ import 'package:iconsax/iconsax.dart';
 import 'package:my_app/AllowencPage.dart'; // Fixed the typo
 import 'package:my_app/homepage.dart';
 import 'package:my_app/mintAndBurn.dart';
+import 'package:my_app/token_balance_screen.dart';
 
 class HomePage extends StatefulWidget {
   @override
@@ -20,6 +21,7 @@ class _HomePageState extends State<HomePage> {
     // CenterCardScreen(),
     SwapScreen(),
     AllowancePage(),
+    const TokenBalanceScreen(),
   ];
 
   void _onItemTapped(int index) {
@@ -81,6 +83,10 @@ class _HomePageState extends State<HomePage> {
                 BottomNavigationBarItem(
                   icon: Icon(Iconsax.money),
                   label: 'D Transfer',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Iconsax.verify),
+                  label: 'Verify',
                 ),
               ],
             ),

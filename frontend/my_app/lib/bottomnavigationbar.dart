@@ -18,8 +18,8 @@ class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
 
   // List of screens to navigate between
-  final List<Widget> _screens = [
-    HomeScreen(),
+  late final List<Widget> _screens = [
+    HomeScreen(onNavigate: _onItemTapped),
     // CenterCardScreen(),
     SwapScreen(),
     AllowancePage(),

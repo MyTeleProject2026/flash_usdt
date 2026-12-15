@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
@@ -6,7 +6,7 @@ import 'package:iconsax/iconsax.dart';
 class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Platform.isIOS ? _buildCupertinoHomePage() : _buildMaterialHomePage();
+    return (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) ? _buildCupertinoHomePage() : _buildMaterialHomePage();
   }
 
   Widget _buildCupertinoHomePage() {
@@ -87,14 +87,14 @@ class HomeScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Main Balance • in USD',
+          'Demo preview • not a real wallet balance',
           style: TextStyle(color: Colors.white70, fontSize: 16),
         ),
         SizedBox(height: 8),
         Row(
           children: [
             Text(
-              '\$789,67,00',
+              '—',
               style: TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.bold),
             ),
             SizedBox(width: 8),
@@ -158,32 +158,10 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildTokensList() {
-    final tokens = [
-      ('xnbwhbnwuhujqioq', '9.80 FUSDT', '\$789,67,00', 44890.45),
-      ('oqodijdinwnoicja', '9.80 FUSDT', '\$789,67,00', 24.90),
-      ('abbdbbdhuwiqwjiq', '9.80 FUSDT', '\$789,67,00', -340.90),
-      ('uquiqqkkieyuchiq', '9.80 FUSDT', '\$789,67,00', 44890.45),
-      ('isjhcgcbicbnjhcn', '9.80 FUSDT', '\$789,67,00', 24.90),
-      ('cjsjnmcxkzkmxngq', '9.80 FUSDT', '\$789,67,00', -340.90),
-      ('xnbwhbnwuhujqioq', '9.80 FUSDT', '\$789,67,00', 44890.45),
-      ('oqodijdinwnoicja', '9.80 FUSDT', '\$789,67,00', 24.90),
-      ('xnbwhbnwuhujqioq', '9.80 FUSDT', '\$789,67,00', 44890.45),
-      ('oqodijdinwnoicja', '9.80 FUSDT', '\$789,67,00', 24.90),
-      ('abbdbbdhuwiqwjiq', '9.80 FUSDT', '\$789,67,00', -340.90),
-      ('uquiqqkkieyuchiq', '9.80 FUSDT', '\$789,67,00', 44890.45),
-      ('isjhcgcbicbnjhcn', '9.80 FUSDT', '\$789,67,00', 24.90),
-      ('cjsjnmcxkzkmxngq', '9.80 FUSDT', '\$789,67,00', -340.90),
-      ('xnbwhbnwuhujqioq', '9.80 FUSDT', '\$789,67,00', 44890.45),
-      ('oqodijdinwnoicja', '9.80 FUSDT', '\$789,67,00', 24.90),
-      ('xnbwhbnwuhujqioq', '9.80 FUSDT', '\$789,67,00', 44890.45),
-      ('oqodijdinwnoicja', '9.80 FUSDT', '\$789,67,00', 24.90),
-      ('abbdbbdhuwiqwjiq', '9.80 FUSDT', '\$789,67,00', -340.90),
-      ('uquiqqkkieyuchiq', '9.80 FUSDT', '\$789,67,00', 44890.45),
-      ('isjhcgcbicbnjhcn', '9.80 FUSDT', '\$789,67,00', 24.90),
-      ('cjsjnmcxkzkmxngq', '9.80 FUSDT', '\$789,67,00', -340.90),
-      ('xnbwhbnwuhujqioq', '9.80 FUSDT', '\$789,67,00', 44890.45),
-      ('oqodijdinwnoicja', '9.80 FUSDT', '\$789,67,00', 24.90),
-    ];
+    final tokens = <(String, String, String, double)>[];
+    if (tokens.isEmpty) {
+      return const Center(child: Text('No verified wallet activity yet. Simulation credits are not on-chain USDT.', style: TextStyle(color: Colors.white70), textAlign: TextAlign.center));
+    }
 
     return ListView.separated(
       itemCount: tokens.length,

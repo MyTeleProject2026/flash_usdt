@@ -1,16 +1,20 @@
-import { connect as _connect } from "mongoose";
-import dotenv from 'dotenv'
+import pg from "pg";
+const { Pool } = pg;
 
-dotenv.config();
+if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not configured.");
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: true },
+  max: 5,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 10000
+});
+pool.on("error", (error) => console.error("Unexpected PostgreSQL pool error:", error.message));
 
-const connnectDb = async()=>{
-    try{
-        const connect = await _connect(`${process.env.MONGODB_URI}`);
-        console.log("Db connected",connect.connection.host,connect.connection.name);
-    }catch(err){
-        console.log(err);
-        process.exit(1);
-    }
+export async function query(text, params = []) {
+  return pool.query(text, params);
 }
-
-export default connnectDb;
+export default async function connectDb() {
+  const result = await pool.query("SELECT current_database() AS database, NOW() AS connected_at");
+  console.log("Neon PostgreSQL connected:", result.rows[0].database);
+}

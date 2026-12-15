@@ -30,3 +30,16 @@ Deploy a clearly named test TRC-20 token on Nile using a test wallet and test TR
 ## Mainnet
 
 Mainnet transfers use genuine USDT only, from a wallet the sender controls, after explicit wallet confirmation. Never mint, simulate, or display app-created credits as a real external wallet balance.
+
+
+## Unsigned transfer preparation
+
+The authenticated Flutter app exposes a **Send** screen. It calls:
+
+`POST /api/token/transfer`
+
+with `from`, `to`, `amount`, and `network`. The backend checks the token contract, decimal precision, sender on-chain token balance, and builds an unsigned `transfer(address,uint256)` transaction. The response explicitly says `broadcast: false` and `requiresWalletSignature: true`.
+
+The Flutter screen displays and can copy the unsigned transaction JSON. It does not sign or broadcast it. A production signing adapter must be added using a wallet provider (for example, TronLink injection on supported browsers or WalletConnect on mobile), then broadcast the wallet-signed transaction and verify its solidified receipt and TRC-20 Transfer event. Do not paste private keys or seed phrases into this application or a server.
+
+Mainnet must only use the official TRON USDT contract. Nile must use a separately deployed test-only token contract and must never label that token as redeemable USDT.

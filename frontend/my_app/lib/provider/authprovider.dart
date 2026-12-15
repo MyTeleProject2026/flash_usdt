@@ -18,14 +18,14 @@ class authprovider with ChangeNotifier {
   String? get address => _address;
 
   Future<void> restoreSession() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedToken = prefs.getString('token');
-    if (savedToken == null || savedToken.isEmpty) return;
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedToken = prefs.getString('token');
+      if (savedToken == null || savedToken.isEmpty) return;
       final response = await http.get(
         Uri.parse('$_apiBase/auth/me'),
         headers: {'Authorization': 'Bearer $savedToken', 'Accept': 'application/json'},
-      );
+      ).timeout(const Duration(seconds: 10));
       if (response.statusCode != 200) {
         await prefs.remove('token');
         await prefs.remove('userId');

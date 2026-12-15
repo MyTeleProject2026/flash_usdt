@@ -1,4 +1,4 @@
-// import 'dart:io';
+// import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 // import 'package:flutter/cupertino.dart';
 // import 'package:flutter/material.dart';
 
@@ -15,7 +15,7 @@
 
 //   @override
 //   Widget build(BuildContext context) {
-//     return Platform.isIOS ? _buildCupertinoNavigationBar() : _buildMaterialAppBar();
+//     return (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) ? _buildCupertinoNavigationBar() : _buildMaterialAppBar();
 //   }
 
 //   // CupertinoNavigationBar for iOS

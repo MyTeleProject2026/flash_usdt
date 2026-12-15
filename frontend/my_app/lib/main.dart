@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:my_app/bottomnavigationbar.dart';
@@ -25,7 +25,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) =>authprovider()),
         // Add more providers here if needed
       ],
-      child: Platform.isIOS
+      child: (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
           ? CupertinoApp(
               debugShowCheckedModeBanner: false,
               title: 'Flutter Demo',

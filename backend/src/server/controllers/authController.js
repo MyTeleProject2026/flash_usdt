@@ -60,7 +60,7 @@ export const login = asyncHandler(async (req, res) => {
 export const me = asyncHandler(async (req, res) => {
   const result = await query(
     "SELECT id, name, email, tron_address FROM app_users WHERE id = $1",
-    [req.user?.userId]
+    [req.user?.id]
   );
   if (!result.rows[0]) return res.status(404).json({ message: "Account not found." });
   const user = result.rows[0];

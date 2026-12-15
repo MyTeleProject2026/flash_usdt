@@ -38,3 +38,9 @@ The response is always marked `SIMULATED — NOT ON-CHAIN USDT`, with `spendable
 ## Important
 
 The API does not sign, broadcast, mint, transfer, or modify any TRON transaction. Genuine TRON USDT balances must be read from the official TRC-20 USDT contract and verified against confirmed on-chain transactions.
+
+## Read a genuine USDT balance (read-only)
+
+Authenticated users can call `GET /api/token/balance?address=<TRON_ADDRESS>` with their account JWT in the Authorization header. This queries the configured TRON Mainnet USDT contract using a read-only contract call. It does not send a transaction or require a wallet private key. The response includes the queried address, contract address, six-decimal balance, and `verifiedOnChain: true`.
+
+All write operations (`transfer`, `mint`, `burn`, `approve`, and `transferFrom`) remain disabled until a legitimate wallet-signing and transaction-verification design is implemented.

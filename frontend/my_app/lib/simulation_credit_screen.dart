@@ -107,7 +107,7 @@ class _SimulationCreditScreenState extends State<SimulationCreditScreen> {
           Text('Expires: ${data['expiresAt'] ?? 'Not specified'}', style: const TextStyle(color: Colors.white70)),
           if (includeClaim && claim != null) ...[
             const Divider(color: Colors.white24),
-            const Text('One-time recipient verification code', style: TextStyle(color: Colors.white70)),
+            const Text('Private recipient verification code', style: TextStyle(color: Colors.white70)),
             SelectableText(claim, style: const TextStyle(color: Colors.white)),
             OutlinedButton.icon(
               onPressed: () async {

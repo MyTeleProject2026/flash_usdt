@@ -5,6 +5,7 @@
 // import 'package:provider/provider.dart';
 import 'package:my_app/bottomnavigationbar.dart';
 import 'package:my_app/create_account.dart';
+import 'package:my_app/simulation_recipient_verification_screen.dart';
 
 
 // class LoginScreen extends StatefulWidget {
@@ -426,7 +427,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     );
                   },
                 ),
-                const SizedBox(height: 60),
+                const SizedBox(height: 18),
+                CupertinoButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SimulationRecipientVerificationScreen()),
+                  ),
+                  child: const Text('Verify a simulation (no account required)'),
+                ),
+                const SizedBox(height: 42),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -532,7 +540,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     );
                   },
                 ),
-                const SizedBox(height: 60),
+                const SizedBox(height: 18),
+                TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SimulationRecipientVerificationScreen()),
+                  ),
+                  child: const Text('Verify a simulation (no account required)'),
+                ),
+                const SizedBox(height: 42),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [

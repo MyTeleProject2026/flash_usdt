@@ -6,7 +6,7 @@ const tronWeb = new TronWeb({ fullHost: process.env.TRON_FULL_HOST || "https://a
 function validAmount(value) {
   if (typeof value !== "string" && typeof value !== "number") return false;
   const text = String(value).trim();
-  return /^(?:0|[1-9]\\d{0,11})(?:\\.\\d{1,6})?$/.test(text) && Number(text) > 0;
+  return /^(?:0|[1-9]\d{0,11})(?:\.\d{1,6})?$/.test(text) && Number(text) > 0;
 }
 
 export async function createSimulationCredit(req, res) {

@@ -67,16 +67,83 @@ export const getBalance = async (req, res) => {
   }
 };
 
-// These write operations remain disabled. No server-side private key is held,
-// and a successful API response must never be confused with a signed transfer.
-const disabled = (res) => res.status(501).json({
-  status: "NOT_IMPLEMENTED",
-  message: "No transaction was signed or broadcast. Use the wallet owner's transaction confirmation flow."
-});
+// Build an unsigned TRC-20 transfer. The wallet owner must review and sign it
+// in their own wallet; this server never receives or stores a private key.
+export const transfer = async (req, res) => {
+  try {
+    const { from, to, amount, network = "mainnet" } = req.body || {};
+    const selectedNetwork = String(network).toLowerCase();
+    if (!["mainnet", "testnet"].includes(selectedNetwork)) {
+      return res.status(400).json({ message: "network must be mainnet or testnet." });
+    }
+    const isTestnet = selectedNetwork === "testnet";
+    const fullHost = isTestnet
+      ? (process.env.TRON_TESTNET_FULL_HOST || "https://nile.trongrid.io")
+      : (process.env.TRON_FULL_HOST || "https://api.trongrid.io");
+    const contractAddress = isTestnet
+      ? process.env.TRON_TESTNET_USDT_CONTRACT
+      : (process.env.TRON_USDT_CONTRACT || "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t");
+    if (!contractAddress) {
+      return res.status(503).json({ message: "A test-only TRC-20 contract must be configured before testnet transfers." });
+    }
+    const tronWeb = new TronWeb({ fullHost });
+    if (typeof from !== "string" || !tronWeb.isAddress(from) ||
+        typeof to !== "string" || !tronWeb.isAddress(to)) {
+      return res.status(400).json({ message: "Valid sender and recipient TRON addresses are required." });
+    }
+    if (from === to) return res.status(400).json({ message: "Sender and recipient must be different." });
+    if (typeof amount !== "string" || !/^(?:0|[1-9]\\d{0,11})(?:\\.\\d{1,6})?$/.test(amount) || Number(amount) <= 0) {
+      return res.status(400).json({ message: "Enter a positive amount with up to 6 decimal places." });
+    }
+    const contract = await tronWeb.contract().at(contractAddress);
+    const decimals = Number(await contract.decimals().call());
+    const symbol = String(await contract.symbol().call());
+    if (!Number.isInteger(decimals) || decimals < 0 || decimals > 18) {
+      return res.status(502).json({ message: "Token contract returned invalid decimals." });
+    }
+    const parts = amount.split(".");
+    const fraction = (parts[1] || "").padEnd(decimals, "0");
+    if ((parts[1] || "").length > decimals) {
+      return res.status(400).json({ message: "Amount has more decimal places than this token supports." });
+    }
+    const units = (BigInt(parts[0]) * (10n ** BigInt(decimals)) + BigInt(fraction || "0")).toString();
+    const rawBalance = await contract.balanceOf(from).call();
+    if (BigInt(rawBalance.toString()) < BigInt(units)) {
+      return res.status(400).json({ message: "Insufficient on-chain token balance." });
+    }
+    const built = await tronWeb.transactionBuilder.triggerSmartContract(
+      contractAddress,
+      "transfer(address,uint256)",
+      { feeLimit: 100000000, callValue: 0, shouldPollResponse: false },
+      [
+        { type: "address", value: to },
+        { type: "uint256", value: units }
+      ],
+      from
+    );
+    if (!built || !built.result || !built.result.result || !built.transaction) {
+      return res.status(502).json({ message: "Could not construct unsigned transfer transaction." });
+    }
+    return res.status(200).json({
+      status: "UNSIGNED_TRANSACTION",
+      message: "Review this transaction and sign it with the sender wallet. Nothing has been broadcast.",
+      network: isTestnet ? "TRON_NILE_TESTNET" : "TRON_MAINNET",
+      asset: symbol,
+      contractAddress,
+      from,
+      to,
+      amount,
+      transaction: built.transaction,
+      requiresWalletSignature: true,
+      broadcast: false
+    });
+  } catch (error) {
+    return res.status(502).json({ message: "Unable to prepare transaction. Check the network, token contract, and wallet balance." });
+  }
+};
 
-export const transfer = async (_req, res) => disabled(res);
-export const mint = async (_req, res) => disabled(res);
-export const burn = async (_req, res) => disabled(res);
-export const getAllowance = async (_req, res) => disabled(res);
-export const approve = async (_req, res) => disabled(res);
-export const transferFrom = async (_req, res) => disabled(res);
+export const mint = async (_req, res) => res.status(403).json({ message: "Token minting is disabled." });
+export const burn = async (_req, res) => res.status(403).json({ message: "Token burning is disabled." });
+export const getAllowance = async (_req, res) => res.status(501).json({ message: "Allowance lookup is not enabled." });
+export const approve = async (_req, res) => res.status(403).json({ message: "Approvals are not enabled in this application." });
+export const transferFrom = async (_req, res) => res.status(403).json({ message: "Third-party transfers are disabled." });

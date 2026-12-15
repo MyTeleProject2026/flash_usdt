@@ -193,7 +193,7 @@ export const approve = async (req, res) => {
     if (![owner, spender, contractAddress].every(v => typeof v === "string" && tronWeb.isAddress(v))) {
       return res.status(400).json({ message: "Valid owner, spender and TRC-20 contract addresses are required." });
     }
-    if (typeof amount !== "string" || !/^(?:0|[1-9]\\d{0,17})(?:\\.\\d{1,18})?$/.test(amount)) {
+    if (typeof amount !== "string" || !/^(?:0|[1-9]\d{0,17})(?:\.\d{1,18})?$/.test(amount)) {
       return res.status(400).json({ message: "Enter a valid non-negative approval amount." });
     }
     const contract = await tronWeb.contract().at(contractAddress);

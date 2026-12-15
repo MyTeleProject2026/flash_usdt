@@ -67,6 +67,26 @@ class authprovider with ChangeNotifier {
     }
   }
 
+  Future<Map<String, dynamic>> getTokenBalance(String address, {String network = 'mainnet'}) async {
+    if (_token == null) throw Exception('Please sign in first.');
+    if (network != 'mainnet' && network != 'testnet') {
+      throw Exception('Network must be mainnet or testnet.');
+    }
+    final uri = Uri.parse('$_apiBase/token/balance').replace(queryParameters: {
+      'address': address.trim(),
+      'network': network,
+    });
+    final response = await http.get(uri, headers: {
+      'Authorization': 'Bearer $_token',
+      'Accept': 'application/json',
+    });
+    final body = _decodeResponse(response.body);
+    if (response.statusCode != 200) {
+      throw Exception(body['message'] ?? 'Balance verification failed.');
+    }
+    return body;
+  }
+
   Map<String, dynamic> _decodeResponse(String body) {
     final decoded = jsonDecode(body);
     if (decoded is! Map<String, dynamic>) throw Exception('Unexpected server response.');

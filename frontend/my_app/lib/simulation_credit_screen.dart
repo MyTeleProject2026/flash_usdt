@@ -17,6 +17,7 @@ class _SimulationCreditScreenState extends State<SimulationCreditScreen> {
   final _claim = TextEditingController();
   Map<String, dynamic>? _created;
   Map<String, dynamic>? _verified;
+  List<Map<String, dynamic>> _history = [];
   String? _error;
   bool _busy = false;
 
@@ -39,6 +40,18 @@ class _SimulationCreditScreenState extends State<SimulationCreditScreen> {
         note: _note.text,
       );
       if (mounted) setState(() => _created = result);
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _loadHistory() async {
+    setState(() { _busy = true; _error = null; });
+    try {
+      final items = await context.read<authprovider>().getMySimulationCredits();
+      if (mounted) setState(() => _history = items);
     } catch (e) {
       if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
     } finally {
@@ -136,6 +149,17 @@ class _SimulationCreditScreenState extends State<SimulationCreditScreen> {
         const SizedBox(height: 12),
         FilledButton(onPressed: _busy ? null : _create, child: Text(_busy ? 'Please wait…' : 'Create non-spendable simulation')),
         if (_created != null) _creditCard(_created!, includeClaim: true),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: _busy ? null : _loadHistory,
+          icon: const Icon(Icons.history),
+          label: const Text('Load my sent simulation records'),
+        ),
+        if (_history.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          const Text('Your recent recipient records', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ..._history.map((item) => _creditCard(item)),
+        ],
         const Divider(color: Colors.white24, height: 32),
         const Text('Recipient verification', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
         const Text('Recipients can enter the claim code you shared to view the simulation record without signing in.', style: TextStyle(color: Colors.white70)),

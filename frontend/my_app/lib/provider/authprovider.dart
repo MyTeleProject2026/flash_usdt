@@ -87,6 +87,34 @@ class authprovider with ChangeNotifier {
     return body;
   }
 
+  Future<Map<String, dynamic>> prepareTokenTransfer({
+    required String from,
+    required String to,
+    required String amount,
+    String network = 'mainnet',
+  }) async {
+    if (_token == null) throw Exception('Please sign in first.');
+    final response = await http.post(
+      Uri.parse('$_apiBase/token/transfer'),
+      headers: {
+        'Authorization': 'Bearer $_token',
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: jsonEncode({
+        'from': from.trim(),
+        'to': to.trim(),
+        'amount': amount.trim(),
+        'network': network,
+      }),
+    );
+    final body = _decodeResponse(response.body);
+    if (response.statusCode != 200) {
+      throw Exception(body['message'] ?? 'Could not prepare transfer.');
+    }
+    return body;
+  }
+
   Map<String, dynamic> _decodeResponse(String body) {
     final decoded = jsonDecode(body);
     if (decoded is! Map<String, dynamic>) throw Exception('Unexpected server response.');

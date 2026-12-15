@@ -30,7 +30,7 @@ export const login = asyncHandler(async (req, res) => {
   if (!email || typeof password !== "string") {
     return res.status(400).json({ message: "Email and password are required." });
   }
-  const user = await User.findOne({ email: String(email).trim().toLowerCase() });
+  const user = await User.findOne({ email: String(email).trim().toLowerCase() }).select("+password");
   if (!user || !(await bcrypt.compare(password, user.password))) {
     return res.status(401).json({ message: "Invalid email or password." });
   }

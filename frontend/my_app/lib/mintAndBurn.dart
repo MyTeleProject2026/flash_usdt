@@ -1,4 +1,4 @@
-// import 'dart:io';
+// import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 // import 'package:flutter/cupertino.dart';
 // import 'package:flutter/material.dart';
 
@@ -13,7 +13,7 @@
   
 //   @override
 //   Widget build(BuildContext context) {
-//     return Platform.isIOS
+//     return (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
 //         ? CupertinoPageScaffold(
 //             backgroundColor: const Color.fromARGB(255, 17, 3, 54),
 //             navigationBar: const CupertinoNavigationBar(
@@ -46,7 +46,7 @@
 //           child: Column(
 //             mainAxisSize: MainAxisSize.min,
 //             children: [
-//               Platform.isIOS
+//               (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
 //                   ? CupertinoPicker(
 //                       scrollController: FixedExtentScrollController(
 //                         initialItem: _options.indexOf(_selectedValue!),
@@ -116,7 +116,7 @@
 //                 ),
 //               ),
 //               const SizedBox(height: 16),
-//               Platform.isIOS
+//               (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
 //                   ? CupertinoButton.filled(
 //                       onPressed: () {
 //                         // Handle send action
@@ -142,7 +142,7 @@
 //   }
 // }
 
-import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -157,7 +157,7 @@ class _SwapScreenState extends State<SwapScreen> {
   
   @override
   Widget build(BuildContext context) {
-    return Platform.isIOS
+    return (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
         ? CupertinoPageScaffold(
             backgroundColor: const Color.fromARGB(255, 17, 3, 54),
             navigationBar: const CupertinoNavigationBar(

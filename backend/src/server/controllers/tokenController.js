@@ -92,7 +92,7 @@ export const transfer = async (req, res) => {
       return res.status(400).json({ message: "Valid sender and recipient TRON addresses are required." });
     }
     if (from === to) return res.status(400).json({ message: "Sender and recipient must be different." });
-    if (typeof amount !== "string" || !/^(?:0|[1-9]\\d{0,11})(?:\\.\\d{1,6})?$/.test(amount) || Number(amount) <= 0) {
+    if (typeof amount !== "string" || !/^(?:0|[1-9]\d{0,11})(?:\.\d{1,6})?$/.test(amount) || Number(amount) <= 0) {
       return res.status(400).json({ message: "Enter a positive amount with up to 6 decimal places." });
     }
     const contract = await tronWeb.contract().at(contractAddress);

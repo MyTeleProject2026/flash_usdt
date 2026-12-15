@@ -48,7 +48,7 @@ export async function createSimulationCredit(req, res) {
     const claimCode = crypto.randomBytes(24).toString("base64url");
     const claimCodeHash = crypto.createHash("sha256").update(claimCode).digest("hex");
     const result = await query(
-      "INSERT INTO simulation_credits (address, amount, claim_code_hash, note) VALUES ($1, $2, $3, $4) RETURNING id, address, amount::text, note, created_at",
+      "INSERT INTO simulation_credits (address, amount, asset, network, claim_code_hash, status, spendable, is_on_chain, note) VALUES ($1, $2, 'FUSDT-SIM', 'TRON_MAINNET_SIMULATION', $3, 'SIMULATED', false, false, $4) RETURNING id, address, amount::text, note, created_at",
       [address, String(amount).trim(), claimCodeHash, note.trim()]
     );
     return res.status(201).json(publicCredit(result.rows[0], claimCode));

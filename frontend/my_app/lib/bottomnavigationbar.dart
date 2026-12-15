@@ -6,6 +6,7 @@ import 'package:my_app/AllowencPage.dart'; // Fixed the typo
 import 'package:my_app/homepage.dart';
 import 'package:my_app/mintAndBurn.dart';
 import 'package:my_app/token_balance_screen.dart';
+import 'package:my_app/token_transfer_screen.dart';
 
 class HomePage extends StatefulWidget {
   @override
@@ -22,6 +23,7 @@ class _HomePageState extends State<HomePage> {
     SwapScreen(),
     AllowancePage(),
     const TokenBalanceScreen(),
+    const TokenTransferScreen(),
   ];
 
   void _onItemTapped(int index) {
@@ -47,10 +49,8 @@ class _HomePageState extends State<HomePage> {
                   icon: Icon(CupertinoIcons.search),
                   label: 'Search',
                 ),
-                BottomNavigationBarItem(
-                  icon: Icon(CupertinoIcons.person),
-                  label: 'Profile',
-                ),
+                BottomNavigationBarItem(icon: Icon(CupertinoIcons.person), label: 'Profile'),
+                BottomNavigationBarItem(icon: Icon(CupertinoIcons.paperplane), label: 'Send'),
               ],
               currentIndex: _selectedIndex,
               onTap: _onItemTapped,
@@ -84,10 +84,8 @@ class _HomePageState extends State<HomePage> {
                   icon: Icon(Iconsax.money),
                   label: 'D Transfer',
                 ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.verified_user),
-                  label: 'Verify',
-                ),
+                BottomNavigationBarItem(icon: Icon(Icons.verified_user), label: 'Verify'),
+                BottomNavigationBarItem(icon: Icon(Icons.send), label: 'Send'),
               ],
             ),
           );

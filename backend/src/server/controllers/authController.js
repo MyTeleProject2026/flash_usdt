@@ -56,3 +56,15 @@ export const login = asyncHandler(async (req, res) => {
     user: { userId: user.id, name: user.name, email: user.email, address: user.tron_address, walletConnected: Boolean(user.tron_address) }
   });
 });
+
+export const me = asyncHandler(async (req, res) => {
+  const result = await query(
+    "SELECT id, name, email, tron_address FROM app_users WHERE id = $1",
+    [req.user?.userId]
+  );
+  if (!result.rows[0]) return res.status(404).json({ message: "Account not found." });
+  const user = result.rows[0];
+  return res.status(200).json({
+    user: { userId: user.id, name: user.name, email: user.email, address: user.tron_address, walletConnected: Boolean(user.tron_address) }
+  });
+});

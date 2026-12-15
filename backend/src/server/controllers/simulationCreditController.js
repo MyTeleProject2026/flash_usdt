@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import TronWeb from "tronweb";
 import { query } from "../config/dbconnection.js";
 
-const tronWeb = new TronWeb({ fullHost: process.env.TRON_FULL_HOST || "https://api.trongrid.io" });
+const tronWeb = new TronWeb(process.env.TRON_FULL_HOST || "https://api.trongrid.io");
 const MAX_SIMULATION_AMOUNT = 1000000;
 
 function validAmount(value) {

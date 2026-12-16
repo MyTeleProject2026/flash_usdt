@@ -231,7 +231,9 @@ export const inspectContract = async (req, res) => {
     const deployed = await tronWeb.trx.getContract(contractAddress);
     // getContractInfo can expose node-computed code_hash and deployment metadata
     // that are not included consistently in getContract responses.
-    const contractInfo = await tronWeb.trx.getContractInfo(contractAddress).catch(() => null);
+    const contractInfo = typeof tronWeb.trx.getContractInfo === "function"
+      ? await tronWeb.trx.getContractInfo(contractAddress).catch(() => null)
+      : null;
     const entries = deployed?.abi?.entrys || deployed?.abi?.entries || [];
     const functions = entries.filter((entry) => entry.type === "Function").map((entry) => ({
       name: entry.name,

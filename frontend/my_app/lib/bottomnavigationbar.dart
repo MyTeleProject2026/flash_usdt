@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:my_app/homepage.dart';
 import 'package:my_app/token_balance_screen.dart';
+import 'package:my_app/tron_portfolio_screen.dart';
 import 'package:my_app/token_transfer_screen.dart';
 import 'package:my_app/simulation_credit_screen.dart';
 
@@ -19,6 +20,7 @@ class _HomePageState extends State<HomePage> {
 
   late final List<Widget> _screens = [
     HomeScreen(onNavigate: _onItemTapped),
+    const TronPortfolioScreen(),
     const TokenBalanceScreen(),
     const TokenTransferScreen(),
     const SimulationCreditScreen(),
@@ -33,6 +35,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     const items = <BottomNavigationBarItem>[
       BottomNavigationBarItem(icon: Icon(Iconsax.home), label: 'Home'),
+      BottomNavigationBarItem(icon: Icon(Icons.pie_chart_outline), label: 'Portfolio'),
       BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet), label: 'Verify'),
       BottomNavigationBarItem(icon: Icon(Icons.send), label: 'Send'),
       BottomNavigationBarItem(icon: Icon(Icons.science_outlined), label: 'Simulate'),

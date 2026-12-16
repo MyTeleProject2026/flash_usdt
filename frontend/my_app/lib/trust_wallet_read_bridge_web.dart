@@ -48,8 +48,7 @@ class TrustWalletReadBridge {
           'Trust Wallet did not approve account access.');
     }
 
-    final tronWeb = js.getProperty(provider, 'tronWeb') ??
-        js.getProperty(js.getProperty(provider, 'tronLink'), 'tronWeb');
+    final tronWeb = js.getProperty(provider, 'tronWeb');
     if (tronWeb == null || tronWeb == false) {
       throw Exception('Trust Wallet did not expose an authorized TRON read provider.');
     }

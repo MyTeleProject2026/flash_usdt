@@ -4,7 +4,7 @@ import 'dart:js_interop_unsafe';
 /// Browser bridge for injected TRON wallets (TronLink and compatible
 /// Trust Wallet browser providers). It never handles private keys.
 class TronWalletBridge {
-  JSAny? _global(String name) => globalContext.getProperty<JSAny?>(name);
+  JSAny? _global(String name) => globalContext.getProperty<JSAny?>(name.toJS);
 
   JSAny? _provider() {
     final trustWallet = _global('trustwallet');
@@ -26,14 +26,14 @@ class TronWalletBridge {
       value != null && value.isA<JSObject>() ? value as JSObject : null;
 
   JSAny? _property(JSAny? target, String name) =>
-      _object(target)?.getProperty<JSAny?>(name);
+      _object(target)?.getProperty<JSAny?>(name.toJS);
 
   JSAny? _call(JSAny? target, String method, List<JSAny?> args) {
     final object = _object(target);
     if (object == null) {
       throw Exception('The connected wallet returned an invalid provider object.');
     }
-    return object.callMethod<JSAny?>(method, args);
+    return object.callMethodVarArgs<JSAny?>(method.toJS, args);
   }
 
   Future<JSAny?> _awaitPromise(JSAny? value) {

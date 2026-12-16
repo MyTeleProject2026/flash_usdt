@@ -113,9 +113,10 @@ export const verifyTransaction = async (req, res) => {
     const confirmations = Math.max(0, currentHeight - Number(info.blockNumber) + 1);
     const executionResult = info.receipt?.result || null;
     const successful = executionResult === "SUCCESS";
+    const failed = executionResult !== null && executionResult !== "SUCCESS";
     return res.status(200).json({
       txId, network: network === "mainnet" ? "TRON_MAINNET" : "TRON_NILE_TESTNET",
-      status: successful ? "CONFIRMED_SUCCESS" : "CONFIRMED_FAILED",
+      status: successful ? "CONFIRMED_SUCCESS" : failed ? "CONFIRMED_FAILED" : "CONFIRMED_UNKNOWN",
       confirmedOnChain: true, executionResult,
       blockNumber: Number(info.blockNumber), confirmations,
       blockTime: info.blockTimeStamp ? new Date(Number(info.blockTimeStamp)).toISOString() : null,
@@ -124,7 +125,9 @@ export const verifyTransaction = async (req, res) => {
       logs: Array.isArray(info.log) ? info.log.length : 0,
       message: successful
         ? "TRON reports a confirmed successful transaction. Verify token-specific Transfer events and balances separately."
-        : "TRON reports a confirmed transaction, but successful token execution was not established."
+        : failed
+          ? "TRON reports a confirmed failed transaction."
+          : "The transaction is included in a block, but the execution result is unavailable; success is not asserted."
     });
   } catch {
     return res.status(502).json({ message: "Could not verify this transaction against the selected TRON network." });

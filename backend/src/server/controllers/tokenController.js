@@ -271,7 +271,7 @@ export const simulateMint = async (req, res) => {
     const fullHost = selectedNetwork === "testnet" ? (process.env.TRON_TESTNET_FULL_HOST || "https://nile.trongrid.io") : (process.env.TRON_FULL_HOST || "https://api.trongrid.io");
     const tronWeb = new TronWeb({ fullHost });
     if (![contractAddress, caller, recipient].every((v) => typeof v === "string" && tronWeb.isAddress(v))) return res.status(400).json({ message: "Valid contract, caller and recipient TRON addresses are required." });
-    if (typeof amount !== "string" || !/^(?:0|[1-9]\\d{0,17})(?:\\.\\d{1,18})?$/.test(amount) || Number(amount) <= 0) return res.status(400).json({ message: "Enter a positive token amount." });
+    if (typeof amount !== "string" || !/^(?:0|[1-9]\d{0,17})(?:\.\d{1,18})?$/.test(amount) || Number(amount) <= 0) return res.status(400).json({ message: "Enter a positive token amount." });
     const deployed = await tronWeb.trx.getContract(contractAddress);
     const entries = deployed?.abi?.entrys || deployed?.abi?.entries || [];
     const mintAbi = entries.find((entry) => entry.type === "Function" && entry.name === "mint" && (entry.inputs || []).map((input) => input.type).join(",") === "address,uint256");

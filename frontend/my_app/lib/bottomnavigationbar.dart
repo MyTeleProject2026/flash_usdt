@@ -8,6 +8,8 @@ import 'package:my_app/token_transfer_screen.dart';
 import 'package:my_app/simulation_credit_screen.dart';
 import 'package:my_app/allowance_screen.dart';
 import 'package:my_app/mintAndBurn.dart';
+import 'package:my_app/custom_token_inspection_screen.dart';
+import 'package:my_app/tron_portfolio_screen.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -24,6 +26,8 @@ class _HomePageState extends State<HomePage> {
     const SimulationCreditScreen(),
     const AllowanceScreen(),
     const SwapScreen(),
+    const CustomTokenInspectionScreen(),
+    const TronPortfolioScreen(),
   ];
 
   void _onItemTapped(int index) {
@@ -40,6 +44,8 @@ class _HomePageState extends State<HomePage> {
       BottomNavigationBarItem(icon: Icon(Icons.science_outlined), label: 'Simulate'),
       BottomNavigationBarItem(icon: Icon(Icons.approval_outlined), label: 'Allowance'),
       BottomNavigationBarItem(icon: Icon(Icons.science), label: 'Contract Lab'),
+      BottomNavigationBarItem(icon: Icon(Icons.manage_search), label: 'Custom Inspect'),
+      BottomNavigationBarItem(icon: Icon(Icons.pie_chart_outline), label: 'Portfolio'),
     ];
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
       return CupertinoTabScaffold(

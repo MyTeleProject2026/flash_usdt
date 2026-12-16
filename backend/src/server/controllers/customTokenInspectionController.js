@@ -62,11 +62,12 @@ export const inspectCustomToken = async (req, res) => {
       totalSupply: supplyValue === null ? null : formatUnits(supplyValue, decimals),
       walletAddress: walletAddress || null,
       walletBalance: balanceValue === null ? null : formatUnits(balanceValue, decimals),
-      verifiedOnChain: true,
+      readFromChain: true,
+      contractSourceVerified: null,
       readOnly: true,
       marketPrice: null,
       marketPriceStatus: "NOT_PROVIDED_BY_THIS_ENDPOINT",
-      warning: "A token symbol or name does not establish an affiliation with Tether or a USD market value. This endpoint only reads public contract data."
+      warning: "A token symbol or name does not establish an affiliation with Tether or a USD market value. A successful RPC read does not establish that source code is verified. This endpoint only reads public contract data."
     });
   } catch {
     return res.status(502).json({

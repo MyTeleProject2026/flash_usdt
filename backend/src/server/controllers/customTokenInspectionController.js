@@ -1,0 +1,77 @@
+import TronWeb from "tronweb";
+
+const OFFICIAL_TRON_USDT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+
+function formatUnits(rawValue, decimals) {
+  const raw = BigInt(rawValue.toString());
+  const divisor = 10n ** BigInt(decimals);
+  const whole = raw / divisor;
+  const fraction = (raw % divisor).toString().padStart(decimals, "0").replace(/0+$/, "");
+  return fraction ? whole.toString() + "." + fraction : whole.toString();
+}
+
+// Read-only inspection for a user-selected custom TRC-20 contract.
+// This endpoint never creates, signs, broadcasts, or modifies a transaction.
+export const inspectCustomToken = async (req, res) => {
+  try {
+    const network = String(req.query.network || "mainnet").toLowerCase();
+    if (!["mainnet", "testnet"].includes(network)) {
+      return res.status(400).json({ message: "network must be mainnet or testnet." });
+    }
+
+    const fullHost = network === "testnet"
+      ? (process.env.TRON_TESTNET_FULL_HOST || "https://nile.trongrid.io")
+      : (process.env.TRON_FULL_HOST || "https://api.trongrid.io");
+    const tronWeb = new TronWeb({ fullHost });
+    const { contractAddress, walletAddress } = req.query;
+
+    if (typeof contractAddress !== "string" || !tronWeb.isAddress(contractAddress)) {
+      return res.status(400).json({ message: "A valid TRON token contract address is required." });
+    }
+    if (network === "mainnet" && contractAddress === OFFICIAL_TRON_USDT) {
+      return res.status(400).json({
+        message: "This endpoint is for custom tokens only; official Tether USDT is deliberately excluded."
+      });
+    }
+    if (walletAddress !== undefined &&
+        (typeof walletAddress !== "string" || !tronWeb.isAddress(walletAddress))) {
+      return res.status(400).json({ message: "walletAddress must be a valid TRON address." });
+    }
+
+    const contract = await tronWeb.contract().at(contractAddress);
+    const [symbolValue, decimalsValue, nameValue, supplyValue, balanceValue] = await Promise.all([
+      contract.symbol().call(),
+      contract.decimals().call(),
+      contract.name().call().catch(() => null),
+      contract.totalSupply().call().catch(() => null),
+      walletAddress ? contract.balanceOf(walletAddress).call() : Promise.resolve(null)
+    ]);
+
+    const decimals = Number(decimalsValue);
+    if (!Number.isInteger(decimals) || decimals < 0 || decimals > 18) {
+      return res.status(502).json({ message: "Contract returned invalid token decimals." });
+    }
+
+    return res.status(200).json({
+      assetClassification: "CUSTOM_TRC20_TOKEN",
+      network: network === "mainnet" ? "TRON_MAINNET" : "TRON_NILE_TESTNET",
+      contractAddress,
+      name: nameValue === null ? null : String(nameValue),
+      symbol: String(symbolValue),
+      decimals,
+      totalSupply: supplyValue === null ? null : formatUnits(supplyValue, decimals),
+      walletAddress: walletAddress || null,
+      walletBalance: balanceValue === null ? null : formatUnits(balanceValue, decimals),
+      verifiedOnChain: true,
+      readOnly: true,
+      marketPrice: null,
+      marketPriceStatus: "NOT_PROVIDED_BY_THIS_ENDPOINT",
+      warning: "A token symbol or name does not establish an affiliation with Tether or a USD market value. This endpoint only reads public contract data."
+    });
+  } catch {
+    return res.status(502).json({
+      message: "Could not inspect this contract. It may not implement the required TRC-20 read methods.",
+      readOnly: true
+    });
+  }
+};

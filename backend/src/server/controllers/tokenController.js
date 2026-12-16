@@ -219,3 +219,99 @@ export const approve = async (req, res) => {
   }
 };
 export const transferFrom = async (_req, res) => res.status(403).json({ message: "Third-party transfers are disabled." });
+
+export const inspectContract = async (req, res) => {
+  try {
+    const network = String(req.query.network || "mainnet").toLowerCase();
+    if (!["mainnet", "testnet"].includes(network)) return res.status(400).json({ message: "network must be mainnet or testnet." });
+    const fullHost = network === "testnet" ? (process.env.TRON_TESTNET_FULL_HOST || "https://nile.trongrid.io") : (process.env.TRON_FULL_HOST || "https://api.trongrid.io");
+    const tronWeb = new TronWeb({ fullHost });
+    const contractAddress = req.query.contractAddress;
+    if (typeof contractAddress !== "string" || !tronWeb.isAddress(contractAddress)) return res.status(400).json({ message: "Enter a valid TRON contract address." });
+    const deployed = await tronWeb.trx.getContract(contractAddress);
+    // getContractInfo can expose node-computed code_hash and deployment metadata
+    // that are not included consistently in getContract responses.
+    const contractInfo = typeof tronWeb.trx.getContractInfo === "function"
+      ? await tronWeb.trx.getContractInfo(contractAddress).catch(() => null)
+      : null;
+    const entries = deployed?.abi?.entrys || deployed?.abi?.entries || [];
+    const functions = entries.filter((entry) => entry.type === "Function").map((entry) => ({
+      name: entry.name,
+      signature: entry.name + "(" + (entry.inputs || []).map((input) => input.type).join(",") + ")",
+      stateMutability: entry.stateMutability || (entry.constant ? "view" : "nonpayable"),
+      constant: Boolean(entry.constant)
+    }));
+    const mintFunction = functions.find((fn) => fn.signature === "mint(address,uint256)");
+    const token = {};
+    try {
+      const instance = await tronWeb.contract(entries, contractAddress);
+      const reads = await Promise.allSettled([instance.name().call(), instance.symbol().call(), instance.decimals().call(), instance.totalSupply().call()]);
+      if (reads[0].status === "fulfilled") token.name = String(reads[0].value);
+      if (reads[1].status === "fulfilled") token.symbol = String(reads[1].value);
+      if (reads[2].status === "fulfilled") token.decimals = Number(reads[2].value);
+      if (reads[3].status === "fulfilled") token.totalSupplyRaw = reads[3].value.toString();
+    } catch (_) {}
+    return res.status(200).json({
+      network: network === "mainnet" ? "TRON_MAINNET" : "TRON_NILE_TESTNET",
+      contractAddress,
+      deployed: Boolean(contractInfo?.code_hash || contractInfo?.codeHash || deployed?.bytecode || deployed?.byte_code || deployed?.contract_address || deployed?.contractAddress),
+      originAddress: contractInfo?.origin_address || deployed?.origin_address || deployed?.originAddress || null,
+      contractName: contractInfo?.name || deployed?.name || null,
+      runtimeBytecode: deployed?.bytecode || deployed?.byte_code || null,
+      codeHash: contractInfo?.code_hash || contractInfo?.codeHash || deployed?.code_hash || deployed?.codeHash || null,
+      codeHashSource: (contractInfo?.code_hash || contractInfo?.codeHash || deployed?.code_hash || deployed?.codeHash) ? "TRON_NODE" : "NOT_RETURNED_BY_NODE",
+      token, mintFunction, functions,
+      sourceComparison: {
+        repositorySource: "token_dev/contracts/FlashUSDT.sol",
+        expectedMintSignature: "mint(address,uint256)",
+        sourceMintHasAuthorizationCheck: false,
+        note: "Repository source exposes public mint without an owner/role check. ABI metadata cannot prove source equivalence or access-control modifiers."
+      },
+      broadcast: false
+    });
+  } catch (_) { return res.status(502).json({ message: "Could not inspect this contract on the selected TRON network." }); }
+};
+
+export const simulateMint = async (req, res) => {
+  try {
+    const { contractAddress, caller, recipient, amount, network = "mainnet" } = req.body || {};
+    const selectedNetwork = String(network).toLowerCase();
+    if (!["mainnet", "testnet"].includes(selectedNetwork)) return res.status(400).json({ message: "network must be mainnet or testnet." });
+    const fullHost = selectedNetwork === "testnet" ? (process.env.TRON_TESTNET_FULL_HOST || "https://nile.trongrid.io") : (process.env.TRON_FULL_HOST || "https://api.trongrid.io");
+    const tronWeb = new TronWeb({ fullHost });
+    if (![contractAddress, caller, recipient].every((v) => typeof v === "string" && tronWeb.isAddress(v))) return res.status(400).json({ message: "Valid contract, caller and recipient TRON addresses are required." });
+    if (typeof amount !== "string" || !/^(?:0|[1-9]\d{0,17})(?:\.\d{1,18})?$/.test(amount) || Number(amount) <= 0) return res.status(400).json({ message: "Enter a positive token amount." });
+    const deployed = await tronWeb.trx.getContract(contractAddress);
+    const entries = deployed?.abi?.entrys || deployed?.abi?.entries || [];
+    const mintAbi = entries.find((entry) => entry.type === "Function" && entry.name === "mint" && (entry.inputs || []).map((input) => input.type).join(",") === "address,uint256");
+    if (!mintAbi) return res.status(422).json({ message: "The deployed contract ABI does not expose mint(address,uint256).", broadcast: false });
+    const metadata = await tronWeb.contract(entries, contractAddress);
+    const decimals = Number(await metadata.decimals().call());
+    if (!Number.isInteger(decimals) || decimals < 0 || decimals > 18) return res.status(422).json({ message: "The contract returned invalid token decimals.", broadcast: false });
+    const parts = amount.split(".");
+    if ((parts[1] || "").length > decimals) return res.status(400).json({ message: "Amount has more decimal places than this token supports." });
+    const rawAmount = (BigInt(parts[0]) * (10n ** BigInt(decimals)) + BigInt((parts[1] || "").padEnd(decimals, "0") || "0")).toString();
+    // This endpoint deliberately uses triggerConstantContract only. It never signs or broadcasts.
+    const simulation = await tronWeb.transactionBuilder.triggerConstantContract(contractAddress, "mint(address,uint256)", {}, [
+      { type: "address", value: recipient }, { type: "uint256", value: rawAmount }
+    ], tronWeb.address.toHex(caller));
+    const ret = simulation?.transaction?.ret || [];
+    const contractRet = ret[0]?.contractRet || null;
+    const failed = ret.some((item) => item?.ret === "FAILED" || (item?.contractRet && item.contractRet !== "SUCCESS"));
+    const processed = simulation?.result?.result === true;
+    const hasExecutionRecord = ret.length > 0;
+    const succeeded = processed && hasExecutionRecord && !failed;
+    return res.status(200).json({
+      network: selectedNetwork === "mainnet" ? "TRON_MAINNET" : "TRON_NILE_TESTNET",
+      contractAddress, caller, recipient, amount, decimals, rawAmount,
+      simulationStatus: succeeded ? "SIMULATION_SUCCEEDED" : "SIMULATION_FAILED",
+      contractRet, energyUsed: simulation?.energy_used ?? null,
+      nodeProcessedRequest: processed, executionRecordPresent: hasExecutionRecord, stateChangesCommitted: false, broadcast: false,
+      explanation: succeeded
+        ? "The node simulated this mint call successfully for the supplied caller. No tokens were minted and no blockchain state was changed."
+        : "The node did not confirm a successful mint simulation for the supplied caller. No transaction was broadcast and no blockchain state was changed."
+    });
+  } catch (_) {
+    return res.status(502).json({ message: "Mint simulation could not be completed. No transaction was signed or broadcast.", broadcast: false, stateChangesCommitted: false });
+  }
+};

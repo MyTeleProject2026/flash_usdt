@@ -1,7 +1,5 @@
 import TronWeb from "tronweb";
 
-const OFFICIAL_TRON_USDT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
-
 function formatUnits(rawValue, decimals) {
   const raw = BigInt(rawValue.toString());
   const divisor = 10n ** BigInt(decimals);
@@ -37,19 +35,7 @@ export const getPortfolio = async (req, res) => {
       }
     }
 
-    const [trxBalanceRaw, usdtContract] = await Promise.all([
-      tronWeb.trx.getBalance(walletAddress),
-      tronWeb.contract().at(OFFICIAL_TRON_USDT)
-    ]);
-    const [usdtSymbol, usdtDecimals, usdtRaw] = await Promise.all([
-      usdtContract.symbol().call(),
-      usdtContract.decimals().call(),
-      usdtContract.balanceOf(walletAddress).call()
-    ]);
-    if (String(usdtSymbol) !== "USDT" || Number(usdtDecimals) !== 6) {
-      return res.status(502).json({ message: "The official TRON USDT contract identity check failed." });
-    }
-
+    const trxBalanceRaw = await tronWeb.trx.getBalance(walletAddress);
     const assets = [
       {
         assetType: "NATIVE",
@@ -63,24 +49,10 @@ export const getPortfolio = async (req, res) => {
         issuerIdentity: "TRON_NATIVE_ASSET",
         priceUsd: null,
         valueUsd: null
-      },
-      {
-        assetType: "TRC20",
-        name: "Tether USD",
-        symbol: "USDT",
-        network: "TRON_MAINNET",
-        contractAddress: OFFICIAL_TRON_USDT,
-        decimals: 6,
-        rawBalance: usdtRaw.toString(),
-        balance: formatUnits(usdtRaw, 6),
-        issuerIdentity: "OFFICIAL_TETHER_TRON_CONTRACT",
-        priceUsd: null,
-        valueUsd: null
       }
     ];
 
-    const uniqueCustom = [...new Set(contractAddresses)]
-      .filter((address) => address !== OFFICIAL_TRON_USDT);
+    const uniqueCustom = [...new Set(contractAddresses)];
     const customResults = await Promise.all(uniqueCustom.map(async (contractAddress) => {
       try {
         const contract = await tronWeb.contract().at(contractAddress);
@@ -140,7 +112,7 @@ export const getPortfolio = async (req, res) => {
         status: "NOT_CALCULATED_NO_VERIFIED_PRICE_SOURCE",
         message: "USD portfolio value is not calculated because this endpoint does not use a verified market-price source."
       },
-      warning: "Balances are read from TRON Mainnet. Custom tokens are identified by their exact contract address and are not represented as Tether USDT."
+      warning: "Balances are read from TRON Mainnet. Only native TRX and the explicitly supplied custom token contracts are returned; official Tether USDT is deliberately excluded."
     });
   } catch {
     return res.status(502).json({

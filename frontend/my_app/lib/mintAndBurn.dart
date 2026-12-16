@@ -157,6 +157,19 @@ class _SwapScreenState extends State<SwapScreen> {
     final mint = _inspection?['mintFunction'];
     final token = _inspection?['token'] as Map<String, dynamic>?;
     final functions = _inspection?['functions'] as List<dynamic>? ?? const [];
+    final sensitiveFunctions = functions.where((item) {
+      if (item is! Map) return false;
+      final name = (item['name'] ?? '').toString().toLowerCase();
+      return name.contains('mint') ||
+          name.contains('issue') ||
+          name.contains('burn') ||
+          name.contains('owner') ||
+          name.contains('admin') ||
+          name.contains('minter') ||
+          name.contains('role') ||
+          name.contains('pause') ||
+          name.contains('blacklist');
+    }).toList();
     return Scaffold(
       backgroundColor: const Color(0xFF110336),
       appBar: AppBar(
@@ -230,7 +243,25 @@ class _SwapScreenState extends State<SwapScreen> {
               _info('mint(address,uint256)',
                   mint == null ? 'NOT FOUND' : 'FOUND'),
               _info('Mint mutability', '${mint?['stateMutability'] ?? 'Unknown'}'),
+              _info('Runtime bytecode available',
+                  (_inspection!['runtimeBytecode'] ?? '').toString().isNotEmpty ? 'Yes' : 'Not returned'),
+              _info('Repository source match', 'NOT VERIFIED — compiler metadata/build inputs required'),
+              const SizedBox(height: 8),
+              const Text('Supply / administration ABI surface',
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              if (sensitiveFunctions.isEmpty)
+                const Text('No matching mint, issue, burn, owner, admin, minter, role, pause or blacklist methods were found in the ABI.',
+                    style: TextStyle(color: Colors.white70))
+              else
+                ...sensitiveFunctions.map((item) => Padding(
+                      padding: const EdgeInsets.only(bottom: 5),
+                      child: SelectableText(
+                        '${item['signature']} — ${item['stateMutability'] ?? 'mutability unknown'}',
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                    )),
               const Text(
+
                 'Important: an ABI entry only shows that a function is exposed. It does not prove who is authorized to call it or that repository Solidity matches deployed bytecode. A successful constant-call simulation is not a transaction.',
                 style: TextStyle(color: Colors.orangeAccent, height: 1.4),
               ),

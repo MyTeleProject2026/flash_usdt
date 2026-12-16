@@ -6,6 +6,22 @@ import 'dart:js_interop_unsafe';
 class TronWalletBridge {
   JSAny? _global(String name) => globalContext.getProperty<JSAny?>(name);
 
+  JSAny? _provider() {
+    final trustWallet = _global('trustwallet');
+    return _global('tronLink') ??
+        _property(trustWallet, 'tron') ??
+        _property(trustWallet, 'tronLink');
+  }
+
+  String _providerName() {
+    final trustWallet = _global('trustwallet');
+    if (_property(trustWallet, 'tron') != null ||
+        _property(trustWallet, 'tronLink') != null) {
+      return 'Trust Wallet';
+    }
+    return 'TronLink';
+  }
+
   JSObject? _object(JSAny? value) =>
       value != null && value.isA<JSObject>() ? value as JSObject : null;
 
@@ -55,7 +71,7 @@ class TronWalletBridge {
   }
 
   Future<Map<String, dynamic>> connect({required String network}) async {
-    final provider = _global('tronLink');
+    final provider = _provider();
     if (provider == null || _isFalse(provider)) {
       throw Exception('No compatible injected TRON wallet was detected. Open this app in TronLink or Trust Wallet browser.');
     }
@@ -77,7 +93,7 @@ class TronWalletBridge {
 
     final host = _networkHost(tronWeb);
     _assertNetwork(network, host);
-    return {'address': address, 'network': network, 'node': host};
+    return {'address': address, 'network': network, 'node': host, 'provider': _providerName()};
   }
 
   Future<Map<String, dynamic>> signAndBroadcast({

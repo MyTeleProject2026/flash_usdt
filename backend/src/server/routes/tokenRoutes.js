@@ -17,6 +17,7 @@ const customInspectionLimiter = rateLimit({
 
 router.get("/balance", auth, tokenController.getBalance);
 router.get("/custom/inspect", auth, customInspectionLimiter, customTokenInspectionController.inspectCustomToken);
+router.get("/transaction/:txId/verify", auth, customInspectionLimiter, customTokenInspectionController.verifyTransaction);
 router.get("/allowance", auth, tokenController.getAllowance);
 router.post("/transfer", auth, tokenController.transfer);
 router.post("/mint", auth, tokenController.mint);

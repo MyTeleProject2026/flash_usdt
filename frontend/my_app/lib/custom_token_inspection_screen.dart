@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:my_app/provider/authprovider.dart';
 
-class TokenBalanceScreen extends StatefulWidget {
-  const TokenBalanceScreen({super.key});
+class CustomTokenInspectionScreen extends StatefulWidget {
+  const CustomTokenInspectionScreen({super.key});
 
   @override
-  State<TokenBalanceScreen> createState() => _TokenBalanceScreenState();
+  State<CustomTokenInspectionScreen> createState() => _CustomTokenInspectionScreenState();
 }
 
-class _TokenBalanceScreenState extends State<TokenBalanceScreen> {
+class _CustomTokenInspectionScreenState extends State<CustomTokenInspectionScreen> {
   final TextEditingController _contractController = TextEditingController();
   final TextEditingController _walletController = TextEditingController();
   final TextEditingController _txIdController = TextEditingController();

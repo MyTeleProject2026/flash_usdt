@@ -229,6 +229,9 @@ export const inspectContract = async (req, res) => {
     const contractAddress = req.query.contractAddress;
     if (typeof contractAddress !== "string" || !tronWeb.isAddress(contractAddress)) return res.status(400).json({ message: "Enter a valid TRON contract address." });
     const deployed = await tronWeb.trx.getContract(contractAddress);
+    // getContractInfo can expose node-computed code_hash and deployment metadata
+    // that are not included consistently in getContract responses.
+    const contractInfo = await tronWeb.trx.getContractInfo(contractAddress).catch(() => null);
     const entries = deployed?.abi?.entrys || deployed?.abi?.entries || [];
     const functions = entries.filter((entry) => entry.type === "Function").map((entry) => ({
       name: entry.name,
@@ -249,8 +252,10 @@ export const inspectContract = async (req, res) => {
     return res.status(200).json({
       network: network === "mainnet" ? "TRON_MAINNET" : "TRON_NILE_TESTNET",
       contractAddress, deployed: Boolean(deployed?.contract_address || deployed?.contractAddress || entries.length),
-      originAddress: deployed?.origin_address || deployed?.originAddress || null,
-      contractName: deployed?.name || null, codeHash: deployed?.code_hash || deployed?.codeHash || null,
+      originAddress: contractInfo?.origin_address || deployed?.origin_address || deployed?.originAddress || null,
+      contractName: contractInfo?.name || deployed?.name || null,
+      codeHash: contractInfo?.code_hash || contractInfo?.codeHash || deployed?.code_hash || deployed?.codeHash || null,
+      codeHashSource: (contractInfo?.code_hash || contractInfo?.codeHash || deployed?.code_hash || deployed?.codeHash) ? "TRON_NODE" : "NOT_RETURNED_BY_NODE",
       token, mintFunction, functions,
       sourceComparison: {
         repositorySource: "token_dev/contracts/FlashUSDT.sol",

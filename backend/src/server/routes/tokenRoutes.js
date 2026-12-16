@@ -1,6 +1,7 @@
 import express from "express";
 import * as tokenController from "../controllers/tokenController.js";
 import * as customTokenInspectionController from "../controllers/customTokenInspectionController.js";
+import * as portfolioController from "../controllers/portfolioController.js";
 import auth from "../middleware/auth.js";
 import rateLimit from "express-rate-limit";
 
@@ -16,6 +17,7 @@ const customInspectionLimiter = rateLimit({
 });
 
 router.get("/balance", auth, tokenController.getBalance);
+router.get("/portfolio", auth, customInspectionLimiter, portfolioController.getPortfolio);
 router.get("/custom/inspect", auth, customInspectionLimiter, customTokenInspectionController.inspectCustomToken);
 router.get("/transaction/:txId/verify", auth, customInspectionLimiter, customTokenInspectionController.verifyTransaction);
 router.get("/allowance", auth, tokenController.getAllowance);

@@ -1,37 +1,82 @@
-import 'dart:js_util' as js;
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 
+/// Browser bridge for injected TRON wallets (TronLink and compatible
+/// Trust Wallet browser providers). It never handles private keys.
 class TronWalletBridge {
+  JSAny? _global(String name) => globalContext.getProperty<JSAny?>(name);
+
+  JSObject? _object(JSAny? value) =>
+      value != null && value.isA<JSObject>() ? value as JSObject : null;
+
+  JSAny? _property(JSAny? target, String name) =>
+      _object(target)?.getProperty<JSAny?>(name);
+
+  JSAny? _call(JSAny? target, String method, List<JSAny?> args) {
+    final object = _object(target);
+    if (object == null) {
+      throw Exception('The connected wallet returned an invalid provider object.');
+    }
+    return object.callMethod<JSAny?>(method, args);
+  }
+
+  Future<JSAny?> _awaitPromise(JSAny? value) {
+    if (value == null || !value.isA<JSPromise<JSAny?>>()) {
+      throw Exception('The wallet provider returned an invalid asynchronous response.');
+    }
+    return (value as JSPromise<JSAny?>).toDart;
+  }
+
+  String? _string(JSAny? value) => value?.dartify()?.toString();
+
+  bool _isFalse(JSAny? value) =>
+      value != null && value.isA<JSBoolean>() && !(value as JSBoolean).toDart;
+
+  JSAny? _tronWeb(JSAny? provider) =>
+      _global('tronWeb') ?? _global('tron') ?? _property(provider, 'tronWeb');
+
+  String _networkHost(JSAny? tronWeb) {
+    final fullNode = _property(tronWeb, 'fullNode');
+    return (_string(_property(fullNode, 'host')) ?? '').toLowerCase();
+  }
+
+  void _assertNetwork(String network, String host) {
+    final isNile = host.contains('nile');
+    final isShasta = host.contains('shasta');
+    if (network == 'testnet' && !isNile) {
+      throw Exception('The connected wallet is not on Nile Testnet. Switch networks and reconnect.');
+    }
+    if (network == 'mainnet' && (isNile || isShasta)) {
+      throw Exception('The connected wallet is on a test network. Switch to TRON Mainnet and reconnect.');
+    }
+    if (network != 'mainnet' && network != 'testnet') {
+      throw Exception('Unsupported TRON network: $network');
+    }
+  }
+
   Future<Map<String, dynamic>> connect({required String network}) async {
-    final provider = js.getProperty(js.globalThis, 'tronLink');
-    if (provider == null) {
-      throw Exception('TronLink was not detected. Install or unlock the TronLink browser extension.');
+    final provider = _global('tronLink');
+    if (provider == null || _isFalse(provider)) {
+      throw Exception('No compatible injected TRON wallet was detected. Open this app in TronLink or Trust Wallet browser.');
     }
 
-    await js.promiseToFuture(js.callMethod(provider, 'request', [
-      js.jsify({'method': 'tron_requestAccounts'})
+    await _awaitPromise(_call(provider, 'request', [
+      <String, Object?>{'method': 'tron_requestAccounts'}.jsify()!,
     ]));
 
-    final tronWeb = js.getProperty(js.globalThis, 'tron') ?? js.getProperty(provider, 'tronWeb');
-    if (tronWeb == null || tronWeb == false) {
-      throw Exception('TronLink did not provide an authorized TRON connection.');
+    final tronWeb = _tronWeb(provider);
+    if (tronWeb == null || _isFalse(tronWeb)) {
+      throw Exception('The wallet did not provide an authorized TRON connection.');
     }
 
-    final defaultAddress = js.getProperty(tronWeb, 'defaultAddress');
-    final address = js.getProperty(defaultAddress, 'base58')?.toString();
+    final defaultAddress = _property(tronWeb, 'defaultAddress');
+    final address = _string(_property(defaultAddress, 'base58'));
     if (address == null || address.isEmpty) {
-      throw Exception('TronLink returned no active wallet address.');
+      throw Exception('The wallet returned no active account. Unlock it and reconnect.');
     }
 
-    final fullNode = js.getProperty(tronWeb, 'fullNode');
-    final host = js.getProperty(fullNode, 'host')?.toString().toLowerCase() ?? '';
-    final isNile = host.contains('nile');
-    if (network == 'testnet' && !isNile) {
-      throw Exception('Your TronLink wallet is not connected to Nile Testnet. Switch networks in TronLink and reconnect.');
-    }
-    if (network == 'mainnet' && (isNile || host.contains('shasta'))) {
-      throw Exception('Your TronLink wallet is on a test network. Switch to TRON Mainnet and reconnect.');
-    }
-
+    final host = _networkHost(tronWeb);
+    _assertNetwork(network, host);
     return {'address': address, 'network': network, 'node': host};
   }
 
@@ -40,45 +85,42 @@ class TronWalletBridge {
     required String expectedSender,
     required String network,
   }) async {
-    final provider = js.getProperty(js.globalThis, 'tron') ?? js.getProperty(js.globalThis, 'tronLink');
-    if (provider == null) {
-      throw Exception('TronLink is not available. Reconnect your wallet.');
+    final provider = _global('tronLink');
+    if (provider == null || _isFalse(provider)) {
+      throw Exception('No compatible injected TRON wallet is available. Reconnect your wallet.');
     }
-    final tronWeb = js.getProperty(js.globalThis, 'tron') ?? js.getProperty(provider, 'tronWeb');
-    if (tronWeb == null || tronWeb == false) {
-      throw Exception('TronLink is not authorized. Reconnect your wallet.');
+    final tronWeb = _tronWeb(provider);
+    if (tronWeb == null || _isFalse(tronWeb)) {
+      throw Exception('The wallet is not authorized. Reconnect your wallet.');
     }
 
-    final defaultAddress = js.getProperty(tronWeb, 'defaultAddress');
-    final activeAddress = js.getProperty(defaultAddress, 'base58')?.toString();
+    final defaultAddress = _property(tronWeb, 'defaultAddress');
+    final activeAddress = _string(_property(defaultAddress, 'base58'));
     if (activeAddress == null || activeAddress != expectedSender) {
-      throw Exception('The active TronLink account does not match the transaction sender. Reconnect the correct wallet.');
+      throw Exception('The active wallet account does not match the transaction sender. Reconnect the correct account.');
     }
 
-    final fullNode = js.getProperty(tronWeb, 'fullNode');
-    final host = js.getProperty(fullNode, 'host')?.toString().toLowerCase() ?? '';
-    final isNile = host.contains('nile');
-    if ((network == 'testnet' && !isNile) ||
-        (network == 'mainnet' && (isNile || host.contains('shasta')))) {
-      throw Exception('The connected TronLink network does not match the prepared transaction network.');
-    }
+    final host = _networkHost(tronWeb);
+    _assertNetwork(network, host);
 
-    final trx = js.getProperty(tronWeb, 'trx');
-    final signed = await js.promiseToFuture(js.callMethod(trx, 'sign', [
-      js.jsify(transaction)
+    final trx = _property(tronWeb, 'trx');
+    final signed = await _awaitPromise(_call(trx, 'sign', [
+      transaction.jsify()!,
     ]));
-    final receipt = await js.promiseToFuture(js.callMethod(trx, 'sendRawTransaction', [signed]));
-    final result = js.dartify(receipt);
-    if (result is! Map) {
+    final receiptValue = await _awaitPromise(_call(trx, 'sendRawTransaction', [signed!]));
+    final receipt = receiptValue?.dartify();
+    if (receipt is! Map) {
       throw Exception('The network returned an unrecognized broadcast response.');
     }
-    final normalized = Map<String, dynamic>.from(result);
+    final normalized = Map<String, dynamic>.from(receipt);
     if (normalized['result'] != true) {
       throw Exception('The network rejected the broadcast: ${normalized['message'] ?? normalized['code'] ?? 'unknown error'}');
     }
+
     final txId = normalized['txid'] ??
         (normalized['transaction'] is Map ? normalized['transaction']['txID'] : null) ??
-        js.getProperty(signed, 'txID')?.toString();
+        _string(_property(signed, 'txID'));
+
     var confirmedOnChain = false;
     var executionResult = 'PENDING';
     Map<String, dynamic>? transactionInfo;
@@ -86,10 +128,10 @@ class TronWalletBridge {
       for (var attempt = 0; attempt < 12; attempt++) {
         await Future.delayed(const Duration(seconds: 5));
         try {
-          final infoValue = await js.promiseToFuture(
-            js.callMethod(trx, 'getTransactionInfo', [txId.toString()]),
-          );
-          final info = js.dartify(infoValue);
+          final infoValue = await _awaitPromise(_call(trx, 'getTransactionInfo', [
+            txId.toString().toJS,
+          ]));
+          final info = infoValue?.dartify();
           if (info is Map && info.isNotEmpty) {
             transactionInfo = Map<String, dynamic>.from(info);
             final receiptInfo = info['receipt'];
@@ -106,11 +148,11 @@ class TronWalletBridge {
             }
           }
         } catch (_) {
-          // The node may not have indexed the transaction yet. Keep polling
-          // without rebroadcasting or requesting another wallet signature.
+          // The node may not have indexed the transaction yet. Never rebroadcast.
         }
       }
     }
+
     return {
       'broadcastAccepted': true,
       'txId': txId?.toString(),
@@ -124,7 +166,7 @@ class TronWalletBridge {
           ? (executionResult == 'SUCCESS'
               ? 'Transaction confirmed on-chain successfully.'
               : 'Transaction was confirmed on-chain but execution failed.')
-          : 'Broadcast was accepted, but confirmation is still pending. Verify the transaction on a trusted TRON explorer.'
+          : 'Broadcast was accepted, but confirmation is still pending. Verify the transaction on a trusted TRON explorer.',
     };
   }
 }

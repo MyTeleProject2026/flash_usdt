@@ -142,6 +142,34 @@ class authprovider with ChangeNotifier {
     return body;
   }
 
+  Future<Map<String, dynamic>> inspectCustomToken({
+    required String contractAddress,
+    String? walletAddress,
+    String network = 'mainnet',
+  }) async {
+    if (_token == null) throw Exception('Please sign in first.');
+    if (network != 'mainnet' && network != 'testnet') {
+      throw Exception('Network must be mainnet or testnet.');
+    }
+    final params = <String, String>{
+      'contractAddress': contractAddress.trim(),
+      'network': network,
+      if (walletAddress != null && walletAddress.trim().isNotEmpty)
+        'walletAddress': walletAddress.trim(),
+    };
+    final uri = Uri.parse('$_apiBase/token/custom/inspect')
+        .replace(queryParameters: params);
+    final response = await http.get(uri, headers: {
+      'Authorization': 'Bearer $_token',
+      'Accept': 'application/json',
+    }).timeout(const Duration(seconds: 20));
+    final body = _decodeResponse(response.body);
+    if (response.statusCode != 200) {
+      throw Exception(body['message'] ?? 'Custom token inspection failed.');
+    }
+    return body;
+  }
+
   Future<Map<String, dynamic>> getTokenBalance(String address, {String network = 'mainnet'}) async {
     if (_token == null) throw Exception('Please sign in first.');
     if (network != 'mainnet' && network != 'testnet') {

@@ -142,6 +142,84 @@ class authprovider with ChangeNotifier {
     return body;
   }
 
+  Future<Map<String, dynamic>> getTronPortfolio({
+    required String walletAddress,
+    List<String> customContracts = const [],
+  }) async {
+    if (_token == null) throw Exception('Please sign in first.');
+    if (customContracts.length > 8) {
+      throw Exception('Inspect up to 8 custom token contracts per request.');
+    }
+    final params = <String, String>{
+      'walletAddress': walletAddress.trim(),
+      if (customContracts.isNotEmpty) 'contracts': customContracts.join(','),
+    };
+    final uri = Uri.parse('$_apiBase/token/portfolio')
+        .replace(queryParameters: params);
+    final response = await http.get(uri, headers: {
+      'Authorization': 'Bearer $_token',
+      'Accept': 'application/json',
+    }).timeout(const Duration(seconds: 30));
+    final body = _decodeResponse(response.body);
+    if (response.statusCode != 200) {
+      throw Exception(body['message'] ?? 'TRON portfolio read failed.');
+    }
+    return body;
+  }
+
+  Future<Map<String, dynamic>> inspectCustomToken({
+    required String contractAddress,
+    String? walletAddress,
+    String network = 'mainnet',
+  }) async {
+    if (_token == null) throw Exception('Please sign in first.');
+    if (network != 'mainnet' && network != 'testnet') {
+      throw Exception('Network must be mainnet or testnet.');
+    }
+    final params = <String, String>{
+      'contractAddress': contractAddress.trim(),
+      'network': network,
+      if (walletAddress != null && walletAddress.trim().isNotEmpty)
+        'walletAddress': walletAddress.trim(),
+    };
+    final uri = Uri.parse('$_apiBase/token/custom/inspect')
+        .replace(queryParameters: params);
+    final response = await http.get(uri, headers: {
+      'Authorization': 'Bearer $_token',
+      'Accept': 'application/json',
+    }).timeout(const Duration(seconds: 20));
+    final body = _decodeResponse(response.body);
+    if (response.statusCode != 200) {
+      throw Exception(body['message'] ?? 'Custom token inspection failed.');
+    }
+    return body;
+  }
+
+  Future<Map<String, dynamic>> verifyTronTransaction({
+    required String txId,
+    String network = 'mainnet',
+  }) async {
+    if (_token == null) throw Exception('Please sign in first.');
+    if (network != 'mainnet' && network != 'testnet') {
+      throw Exception('Network must be mainnet or testnet.');
+    }
+    final normalizedTxId = txId.trim().toLowerCase();
+    if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(normalizedTxId)) {
+      throw Exception('Enter a valid 64-character transaction ID.');
+    }
+    final uri = Uri.parse('$_apiBase/token/transaction/$normalizedTxId/verify')
+        .replace(queryParameters: {'network': network});
+    final response = await http.get(uri, headers: {
+      'Authorization': 'Bearer $_token',
+      'Accept': 'application/json',
+    }).timeout(const Duration(seconds: 20));
+    final body = _decodeResponse(response.body);
+    if (response.statusCode != 200) {
+      throw Exception(body['message'] ?? 'Transaction verification failed.');
+    }
+    return body;
+  }
+
   Future<Map<String, dynamic>> getTokenBalance(String address, {String network = 'mainnet'}) async {
     if (_token == null) throw Exception('Please sign in first.');
     if (network != 'mainnet' && network != 'testnet') {

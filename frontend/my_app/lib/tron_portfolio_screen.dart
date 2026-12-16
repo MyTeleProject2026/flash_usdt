@@ -53,7 +53,7 @@ class _TronPortfolioScreenState extends State<TronPortfolioScreen> {
     setState(() { _loading = true; _error = null; });
     try {
       final contracts = _contracts.text
-          .split(RegExp(r'[,\\s]+'))
+          .split(RegExp(r'[,\s]+'))
           .map((value) => value.trim())
           .where((value) => value.isNotEmpty)
           .toList();

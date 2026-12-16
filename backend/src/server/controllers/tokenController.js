@@ -290,13 +290,14 @@ export const simulateMint = async (req, res) => {
     const contractRet = ret[0]?.contractRet || null;
     const failed = ret.some((item) => item?.ret === "FAILED" || (item?.contractRet && item.contractRet !== "SUCCESS"));
     const processed = simulation?.result?.result === true;
-    const succeeded = processed && !failed;
+    const hasExecutionRecord = ret.length > 0;
+    const succeeded = processed && hasExecutionRecord && !failed;
     return res.status(200).json({
       network: selectedNetwork === "mainnet" ? "TRON_MAINNET" : "TRON_NILE_TESTNET",
       contractAddress, caller, recipient, amount, decimals, rawAmount,
       simulationStatus: succeeded ? "SIMULATION_SUCCEEDED" : "SIMULATION_FAILED",
       contractRet, energyUsed: simulation?.energy_used ?? null,
-      nodeProcessedRequest: processed, stateChangesCommitted: false, broadcast: false,
+      nodeProcessedRequest: processed, executionRecordPresent: hasExecutionRecord, stateChangesCommitted: false, broadcast: false,
       explanation: succeeded
         ? "The node simulated this mint call successfully for the supplied caller. No tokens were minted and no blockchain state was changed."
         : "The node did not confirm a successful mint simulation for the supplied caller. No transaction was broadcast and no blockchain state was changed."

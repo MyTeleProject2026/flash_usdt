@@ -13,7 +13,9 @@ class TronPortfolioScreen extends StatefulWidget {
 
 class _TronPortfolioScreenState extends State<TronPortfolioScreen> {
   final _wallet = TrustWalletReadBridge();
-  final _contracts = TextEditingController();
+  final _contracts = TextEditingController(
+    text: 'THWAzkxfswcpU8UxKQWFvV5mCv1HWF3Ljd, TMXSE2ZbULdPk7bZ2aBjz9HLxCR2doYCEc',
+  );
   String? _address;
   String? _connectionLabel;
   Map<String, dynamic>? _portfolio;
@@ -155,7 +157,7 @@ class _TronPortfolioScreenState extends State<TronPortfolioScreen> {
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Text(
-              'READ-ONLY PORTFOLIO. This page reads TRON Mainnet balances. It does not send, approve, mint, burn, or change any wallet balance. Custom tokens are always shown separately by contract address. No USD total is shown without a verified price source.',
+              'READ-ONLY CUSTOM-TOKEN EXPERIMENT. This page reads TRON Mainnet TRX and the custom contracts you enter. Official Tether USDT is deliberately excluded. It does not send, approve, mint, burn, or change any wallet balance. Custom tokens are shown separately by contract address; no USD total is invented.',
               style: TextStyle(color: Colors.white),
             ),
           ),
@@ -187,7 +189,7 @@ class _TronPortfolioScreenState extends State<TronPortfolioScreen> {
             ),
           ],
           const SizedBox(height: 12),
-          const Text('Optional custom TRC-20 contracts (comma or line separated)',
+          const Text('Custom TRC-20 contracts (comma or line separated)',
               style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           TextField(

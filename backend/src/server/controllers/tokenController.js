@@ -253,9 +253,11 @@ export const inspectContract = async (req, res) => {
     } catch (_) {}
     return res.status(200).json({
       network: network === "mainnet" ? "TRON_MAINNET" : "TRON_NILE_TESTNET",
-      contractAddress, deployed: Boolean(deployed?.contract_address || deployed?.contractAddress || entries.length),
+      contractAddress,
+      deployed: Boolean(contractInfo?.code_hash || contractInfo?.codeHash || deployed?.bytecode || deployed?.byte_code || deployed?.contract_address || deployed?.contractAddress),
       originAddress: contractInfo?.origin_address || deployed?.origin_address || deployed?.originAddress || null,
       contractName: contractInfo?.name || deployed?.name || null,
+      runtimeBytecode: deployed?.bytecode || deployed?.byte_code || null,
       codeHash: contractInfo?.code_hash || contractInfo?.codeHash || deployed?.code_hash || deployed?.codeHash || null,
       codeHashSource: (contractInfo?.code_hash || contractInfo?.codeHash || deployed?.code_hash || deployed?.codeHash) ? "TRON_NODE" : "NOT_RETURNED_BY_NODE",
       token, mintFunction, functions,

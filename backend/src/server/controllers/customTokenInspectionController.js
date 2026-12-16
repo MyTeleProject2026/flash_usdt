@@ -76,3 +76,57 @@ export const inspectCustomToken = async (req, res) => {
     });
   }
 };
+
+
+// Read-only transaction verification. A transaction hash is never treated as
+// proof of success until a confirmed receipt with SUCCESS is returned by TRON.
+export const verifyTransaction = async (req, res) => {
+  try {
+    const network = String(req.query.network || "mainnet").toLowerCase();
+    if (!["mainnet", "testnet"].includes(network)) {
+      return res.status(400).json({ message: "network must be mainnet or testnet." });
+    }
+    const txId = String(req.params.txId || "").trim().toLowerCase();
+    if (!/^[a-f0-9]{64}$/.test(txId)) {
+      return res.status(400).json({ message: "A valid 64-character TRON transaction ID is required." });
+    }
+    const fullHost = network === "testnet"
+      ? (process.env.TRON_TESTNET_FULL_HOST || "https://nile.trongrid.io")
+      : (process.env.TRON_FULL_HOST || "https://api.trongrid.io");
+    const tronWeb = new TronWeb({ fullHost });
+    const [transaction, info] = await Promise.all([
+      tronWeb.trx.getTransaction(txId),
+      tronWeb.trx.getTransactionInfo(txId)
+    ]);
+    if (!transaction || !transaction.txID) {
+      return res.status(404).json({ message: "Transaction was not found on the selected TRON network.", status: "NOT_FOUND" });
+    }
+    if (!info || !info.id || !info.blockNumber) {
+      return res.status(200).json({
+        txId, network: network === "mainnet" ? "TRON_MAINNET" : "TRON_NILE_TESTNET",
+        status: "PENDING", confirmedOnChain: false, executionResult: null,
+        message: "The transaction is visible but does not yet have a confirmed receipt."
+      });
+    }
+    const currentBlock = await tronWeb.trx.getCurrentBlock();
+    const currentHeight = Number(currentBlock?.block_header?.raw_data?.number || info.blockNumber);
+    const confirmations = Math.max(0, currentHeight - Number(info.blockNumber) + 1);
+    const executionResult = info.receipt?.result || null;
+    const successful = executionResult === "SUCCESS";
+    return res.status(200).json({
+      txId, network: network === "mainnet" ? "TRON_MAINNET" : "TRON_NILE_TESTNET",
+      status: successful ? "CONFIRMED_SUCCESS" : "CONFIRMED_FAILED",
+      confirmedOnChain: true, executionResult,
+      blockNumber: Number(info.blockNumber), confirmations,
+      blockTime: info.blockTimeStamp ? new Date(Number(info.blockTimeStamp)).toISOString() : null,
+      feeSun: info.fee ?? null,
+      contractRet: transaction.ret?.[0]?.contractRet || null,
+      logs: Array.isArray(info.log) ? info.log.length : 0,
+      message: successful
+        ? "TRON reports a confirmed successful transaction. Verify token-specific Transfer events and balances separately."
+        : "TRON reports a confirmed transaction, but successful token execution was not established."
+    });
+  } catch {
+    return res.status(502).json({ message: "Could not verify this transaction against the selected TRON network." });
+  }
+};

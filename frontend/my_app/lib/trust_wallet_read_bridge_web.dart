@@ -27,18 +27,25 @@ class TrustWalletReadBridge {
 
     dynamic accountResult;
     try {
-      accountResult = await js.promiseToFuture(
-        js.callMethod(provider, 'request', [
-          js.jsify({'method': 'eth_requestAccounts'})
-        ]),
-      );
-    } catch (_) {
-      // Some injected TRON providers retain the legacy method name.
+      // TRON wallet providers (including Trust Wallet) expose this method.
       accountResult = await js.promiseToFuture(
         js.callMethod(provider, 'request', [
           js.jsify({'method': 'tron_requestAccounts'})
         ]),
       );
+    } catch (_) {
+      // Compatibility fallback for providers exposing the EIP-1193 method.
+      accountResult = await js.promiseToFuture(
+        js.callMethod(provider, 'request', [
+          js.jsify({'method': 'eth_requestAccounts'})
+        ]),
+      );
+    }
+    final requestResult = js.dartify(accountResult);
+    if (requestResult is Map && requestResult['code'] != null &&
+        requestResult['code'].toString() != '200') {
+      throw Exception(requestResult['message']?.toString() ??
+          'Trust Wallet did not approve account access.');
     }
 
     final tronWeb = js.getProperty(provider, 'tronWeb') ??

@@ -12,6 +12,9 @@ class TokenBalanceScreen extends StatefulWidget {
 class _TokenBalanceScreenState extends State<TokenBalanceScreen> {
   final TextEditingController _contractController = TextEditingController();
   final TextEditingController _walletController = TextEditingController();
+  final TextEditingController _txIdController = TextEditingController();
+  Map<String, dynamic>? _txResult;
+  bool _txLoading = false;
   String _network = 'mainnet';
   Map<String, dynamic>? _result;
   String? _error;
@@ -21,6 +24,7 @@ class _TokenBalanceScreenState extends State<TokenBalanceScreen> {
   void dispose() {
     _contractController.dispose();
     _walletController.dispose();
+    _txIdController.dispose();
     super.dispose();
   }
 
@@ -48,6 +52,33 @@ class _TokenBalanceScreenState extends State<TokenBalanceScreen> {
       setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+
+  Future<void> _verifyTransaction() async {
+    if (_txIdController.text.trim().isEmpty) {
+      setState(() => _error = 'Enter a TRON transaction ID.');
+      return;
+    }
+    setState(() {
+      _txLoading = true;
+      _error = null;
+      _txResult = null;
+    });
+    try {
+      final api = Provider.of<authprovider>(context, listen: false);
+      final result = await api.verifyTronTransaction(
+        txId: _txIdController.text,
+        network: _network,
+      );
+      if (!mounted) return;
+      setState(() => _txResult = result);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _txLoading = false);
     }
   }
 
@@ -137,6 +168,38 @@ class _TokenBalanceScreenState extends State<TokenBalanceScreen> {
             icon: const Icon(Icons.search),
             label: Text(_loading ? 'Reading contract…' : 'Inspect custom token on-chain'),
           ),
+          const SizedBox(height: 28),
+          const Divider(color: Colors.white24),
+          const SizedBox(height: 12),
+          const Text('Verify a TRON transaction', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          const Text('Checks the selected network for a transaction receipt. A transaction hash alone is not proof of success.', style: TextStyle(color: Colors.white70)),
+          const SizedBox(height: 10),
+          _input('Transaction ID (64 hexadecimal characters)', _txIdController, 'Transaction hash'),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _txLoading ? null : _verifyTransaction,
+            icon: const Icon(Icons.verified_outlined),
+            label: Text(_txLoading ? 'Checking receipt…' : 'Verify transaction on-chain'),
+          ),
+          if (_txResult != null) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: const Color(0xFF25105E), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white24)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_txResult!['status']?.toString() ?? 'Unknown', style: const TextStyle(color: Colors.lightGreenAccent, fontWeight: FontWeight.bold)),
+                _detail('Transaction ID', _txResult!['txId']?.toString() ?? ''),
+                _detail('Network', _txResult!['network']?.toString() ?? _network),
+                _detail('Execution result', _txResult!['executionResult']?.toString() ?? 'Not yet available'),
+                _detail('Block number', _txResult!['blockNumber']?.toString() ?? 'Pending'),
+                _detail('Confirmations', _txResult!['confirmations']?.toString() ?? 'Not confirmed'),
+                _detail('Fee (SUN)', _txResult!['feeSun']?.toString() ?? 'Not available'),
+                const SizedBox(height: 8),
+                Text(_txResult!['message']?.toString() ?? '', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              ]),
+            ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: 16),
             Text(_error!, style: const TextStyle(color: Colors.redAccent)),

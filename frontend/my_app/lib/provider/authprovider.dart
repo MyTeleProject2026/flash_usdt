@@ -243,6 +243,30 @@ class authprovider with ChangeNotifier {
     return body;
   }
 
+
+  Future<Map<String, dynamic>> inspectTronContract({required String contractAddress, String network = 'mainnet'}) async {
+    if (_token == null) throw Exception('Please sign in first.');
+    final uri = Uri.parse('$_apiBase/token/inspect').replace(queryParameters: {'contractAddress': contractAddress.trim(), 'network': network});
+    final response = await http.get(uri, headers: {'Authorization': 'Bearer $_token', 'Accept': 'application/json'}).timeout(const Duration(seconds: 25));
+    final body = _decodeResponse(response.body);
+    if (response.statusCode != 200) throw Exception(body['message'] ?? 'Contract inspection failed.');
+    return body;
+  }
+
+  Future<Map<String, dynamic>> simulateTronMint({
+    required String contractAddress, required String caller, required String recipient,
+    required String amount, String network = 'mainnet',
+  }) async {
+    if (_token == null) throw Exception('Please sign in first.');
+    final response = await http.post(Uri.parse('$_apiBase/token/simulate-mint'),
+      headers: {'Authorization': 'Bearer $_token', 'Content-Type': 'application/json', 'Accept': 'application/json'},
+      body: jsonEncode({'contractAddress': contractAddress.trim(), 'caller': caller.trim(), 'recipient': recipient.trim(), 'amount': amount.trim(), 'network': network}),
+    ).timeout(const Duration(seconds: 30));
+    final body = _decodeResponse(response.body);
+    if (response.statusCode != 200) throw Exception(body['message'] ?? 'Mint simulation failed.');
+    return body;
+  }
+
   Map<String, dynamic> _decodeResponse(String body) {
     final decoded = jsonDecode(body);
     if (decoded is! Map<String, dynamic>) throw Exception('Unexpected server response.');
